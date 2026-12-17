@@ -117,7 +117,7 @@ A fonte oficial é a aba Agenda. `site/config.js` tem uma cópia só para o modo
 - [ ] Ok dos padrinhos para trocar o grupo mensal pela Comunidade.
 - [ ] Link de convite da Comunidade.
 - [ ] Quem da equipe recebe os e-mails (EMAILS_EQUIPE).
-- [ ] Data de abertura da primeira inscrição (hoje 11/01/2027).
+- [ ] Data de abertura da primeira inscrição (hoje 10/01/2027 (domingo)).
 - [ ] Comunidade: por agora focada nas cerimônias; cursos e eventos entram de vez em quando no canal de Avisos (máx. 1 ou 2 posts por semana). Decidido com o Vítão em 17/12/2026.
 - [ ] Domínio próprio (.com.br) é opcional, para depois.
 

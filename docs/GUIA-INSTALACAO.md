@@ -19,7 +19,7 @@ Leva uns 30 minutos. Faça tudo **logado na conta ceucaminhosdoamor@gmail.com**.
    - `EMAILS_EQUIPE`: os e-mails que recebem o aviso da segunda e a lista da quinta, separados por vírgula.
    - `VALOR_CONTRIBUICAO`: já vem como `R$ 150,00`. Mude aqui se o valor mudar.
    - `SITE_URL`: deixe como está até a Parte 2.
-8. Na aba **Agenda**, confira as datas. A coluna "Abre inscrições" da primeira (Abertura de Portais) está em 11/01/2027. As outras abrem sozinhas no dia seguinte à cerimônia anterior.
+8. Na aba **Agenda**, confira as datas. A coluna "Abre inscrições" da primeira (Abertura de Portais) está em 10/01/2027 (domingo). As outras abrem sozinhas no dia seguinte à cerimônia anterior.
 9. No Apps Script: **Implantar > Nova implantação** > tipo **App da Web**.
    - Executar como: **Eu** (a conta do Céu)
    - Quem pode acessar: **Qualquer pessoa**
