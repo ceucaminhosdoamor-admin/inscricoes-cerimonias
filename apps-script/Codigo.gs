@@ -333,7 +333,7 @@ function inscrever_(dados) {
   if (cidade || carona === 'Preciso' || carona === 'Ofereço') {
     if (cidade.length < 2 || /[<>{}\[\]\\\/=@#$%^*_|~`]/.test(cidade)) erros.push('Para a carona, diga de qual cidade você sai.');
     if (carona === 'Ofereço' && !lugares) erros.push('Para a carona, diga quantos lugares sobram no carro.');
-    if (autoriza !== 'Sim') erros.push('Para combinar a carona, marque que a equipe pode passar seu WhatsApp.');
+    if (autoriza !== 'Sim') erros.push('Para combinar a carona, marque que o Céu pode passar seu WhatsApp.');
   }
   if (erros.length) return { ok: false, msg: erros[0], erros: erros };
 
@@ -706,7 +706,7 @@ function textoCaronas_(c) {
   t += '\nOFERECEM CARONA (' + s.ofertas.length + ')\n';
   s.ofertas.forEach(function (o) { t += '- ' + o.nome + ' (' + o.cidade + '): ' + o.sobra + ' de ' + o.lugares + ' lugar(es) sobrando. ' + zap_(o.celular) + '\n'; });
   if (!s.ofertas.length) t += 'Ninguém.\n';
-  t += '\nTodos marcaram na inscrição que a equipe pode passar o WhatsApp para combinar a carona. A aba Caronas da planilha tem o mesmo quadro, atualizado de hora em hora.\n';
+  t += '\nTodos marcaram na inscrição que o Céu pode passar o WhatsApp para combinar a carona. A aba Caronas da planilha tem o mesmo quadro, atualizado de hora em hora.\n';
   return { texto: t, total: s.pares.length + s.semCarona.length + s.ofertas.length, pares: s.pares.length, sem: s.semCarona.length };
 }
 

@@ -242,7 +242,7 @@
       if (d.carona === 'preciso' || d.carona === 'ofereco') {
         if (d.cidade.length < 2) return 'Para a carona, diga de qual cidade você sai.';
         if (d.carona === 'ofereco' && !d.lugares) return 'Para a carona, diga quantos lugares sobram no carro.';
-        if (d.autorizaContato !== 'sim') return 'Para combinar a carona, marque que a equipe pode passar seu WhatsApp.';
+        if (d.autorizaContato !== 'sim') return 'Para combinar a carona, marque que o Céu pode passar seu WhatsApp.';
       }
     }
     return '';
