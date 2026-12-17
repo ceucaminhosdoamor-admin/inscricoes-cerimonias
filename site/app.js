@@ -1,0 +1,254 @@
+(function () {
+  'use strict';
+  var C = window.CEU || {};
+  var $ = function (id) { return document.getElementById(id); };
+  var pagina = document.body.getAttribute('data-pagina') || 'inicio';
+  var inicioForm = Date.now();
+  document.documentElement.classList.add('js');
+  var MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+  var SEMANA = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+
+  function diaTexto(iso) {
+    var p = iso.split('-').map(Number);
+    var dow = new Date(Date.UTC(p[0], p[1] - 1, p[2])).getUTCDay();
+    return SEMANA[dow] + ', ' + p[2] + ' de ' + MESES[p[1] - 1];
+  }
+  function maiuscula(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+  function hojeIso() { var d = new Date(Date.now() - 3 * 3600000); return d.toISOString().slice(0, 10); }
+  function somaDias(iso, n) { var d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+  function el(tag, attrs, texto) {
+    var e = document.createElement(tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) { e.setAttribute(k, attrs[k]); });
+    if (texto != null) e.textContent = texto;
+    return e;
+  }
+
+  /* ---------- sol ---------- */
+  var r = $('r');
+  if (r) {
+    var ns = 'http://www.w3.org/2000/svg';
+    for (var i = 0; i < 36; i++) {
+      var a = i * Math.PI / 18, longo = i % 2 === 0;
+      var l = document.createElementNS(ns, 'line');
+      l.setAttribute('x1', 150 + Math.cos(a) * 66); l.setAttribute('y1', 150 + Math.sin(a) * 66);
+      l.setAttribute('x2', 150 + Math.cos(a) * (longo ? 138 : 104)); l.setAttribute('y2', 150 + Math.sin(a) * (longo ? 138 : 104));
+      l.setAttribute('opacity', longo ? '.9' : '.55');
+      r.appendChild(l);
+    }
+  }
+  var logo = $('logo');
+  if (logo) { var mostra = function () { if (logo.naturalWidth) logo.classList.add('pronto'); }; logo.addEventListener('load', mostra); if (logo.complete) mostra(); }
+
+  /* ---------- configuração fixa ---------- */
+  if ($('valor')) $('valor').textContent = (C.VALOR || '[VALOR]') + ', só em espécie';
+  if ($('mapa')) { $('mapa').textContent = C.ENDERECO || ''; $('mapa').href = C.MAPA || '#'; $('mapa').target = '_blank'; $('mapa').rel = 'noopener'; }
+  var com = $('comunidade');
+  if (com) { if (C.COMUNIDADE) { com.href = C.COMUNIDADE; com.target = '_blank'; com.rel = 'noopener'; } else { com.hidden = true; } }
+  var cont = $('contatos');
+  if (cont && C.CONTATOS) {
+    var t = el('li', null, 'Dúvidas no privado:'); cont.appendChild(t);
+    C.CONTATOS.forEach(function (c) {
+      var li = el('li');
+      var a = el('a', { href: 'https://wa.me/55' + c.fone, target: '_blank', rel: 'noopener' });
+      a.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5l1.2-3.6A8 8 0 1 1 8.4 19z"/><path d="M9 10.5c.5 1.6 1.9 3 3.5 3.5"/></svg>';
+      a.appendChild(el('span', null, c.nome));
+      li.appendChild(a); cont.appendChild(li);
+    });
+  }
+
+  /* ---------- status da próxima cerimônia ---------- */
+  var estado = null;
+
+  function statusLocal() {
+    var hoje = hojeIso();
+    var ag = (C.AGENDA || []).map(function (x) { return { data: x[0], titulo: x[1] }; });
+    var prox = null;
+    for (var i = 0; i < ag.length; i++) if (ag[i].data >= hoje) { prox = ag[i]; break; }
+    var s = { agenda: ag, valor: C.VALOR, inicio: '16:00', previa: true };
+    if (prox) s.proxima = { titulo: prox.titulo, data: prox.data, dataTexto: diaTexto(prox.data), inscricoesAbertas: true, confirmacaoAberta: true, encerradas: false, prazoTexto: diaTexto(somaDias(prox.data, -2)) + ', às 20h', segundaTexto: diaTexto(somaDias(prox.data, -5)) };
+    return s;
+  }
+
+  function aplicar(s) {
+    estado = s;
+    var p = s.proxima;
+    var aviso = $('aviso-ceu');
+    if (!p) {
+      $('titulo').textContent = 'Novas datas em breve';
+      $('quando').textContent = 'Acompanhe os avisos na Comunidade Família Céu.';
+      bloquear('Ainda não há cerimônia com inscrição aberta.');
+    } else {
+      $('titulo').textContent = p.titulo;
+      $('quando').textContent = maiuscula(p.dataTexto) + ', às ' + String(s.inicio || '16:00').replace(':00', 'h');
+      if ($('lead-insc')) $('lead-insc').textContent = 'Para ' + artigo(p.titulo) + ' ' + p.titulo + '. Leva um minuto.';
+      if (pagina === 'confirmar') {
+        if (!p.confirmacaoAberta) {
+          var m = p.encerradas ? 'O prazo de confirmação já passou. Fale com a equipe no privado.' : 'A confirmação abre na ' + p.segundaTexto + '.';
+          bloquear(m);
+        } else if (aviso) { aviso.hidden = false; aviso.textContent = 'Confirme até ' + p.prazoTexto + '.'; }
+      } else if (!p.inscricoesAbertas) {
+        bloquear(p.encerradas ? 'As inscrições para esta cerimônia já fecharam. Fale com a equipe no privado.' : 'As inscrições abrem em ' + p.abreTexto + '.');
+      }
+    }
+    if (s.valor && $('valor')) $('valor').textContent = s.valor + ', só em espécie';
+    var ol = $('agenda');
+    if (ol) {
+      ol.textContent = '';
+      var hoje = hojeIso();
+      (s.agenda || []).forEach(function (x) {
+        var li = el('li');
+        if (x.data < hoje) li.className = 'passou';
+        if (p && x.data === p.data) li.className = 'atual';
+        var dm = x.data.split('-');
+        li.appendChild(el('time', { datetime: x.data }, dm[2] + '/' + dm[1]));
+        li.appendChild(el('span', null, x.titulo));
+        ol.appendChild(li);
+      });
+    }
+    if (s.previa && $('prevista')) $('prevista').hidden = false;
+  }
+
+  function artigo(titulo) { return /^(Celebração|Força|Abertura|Ancestralidade|Criança)/.test(titulo) ? 'a' : 'o'; }
+
+  function bloquear(msg) {
+    var aviso = $('aviso-ceu');
+    if (aviso) { aviso.hidden = false; aviso.textContent = msg; }
+    var cta = $('cta'); if (cta) cta.hidden = true;
+    var form = $('form');
+    if (form) {
+      Array.prototype.forEach.call(form.querySelectorAll('input,button'), function (x) { x.disabled = true; });
+      mostrarErro(msg);
+    }
+  }
+
+  if (C.API) {
+    fetch(C.API + '?acao=status', { method: 'GET' })
+      .then(function (r) { return r.json(); })
+      .then(function (s) { if (s && s.ok) aplicar(s); else aplicar(statusLocal()); })
+      .catch(function () { aplicar(statusLocal()); });
+  } else {
+    aplicar(statusLocal());
+  }
+
+  /* ---------- máscaras ---------- */
+  function mascaraData(v) { v = v.replace(/\D/g, '').slice(0, 8); if (v.length > 4) return v.slice(0, 2) + '/' + v.slice(2, 4) + '/' + v.slice(4); if (v.length > 2) return v.slice(0, 2) + '/' + v.slice(2); return v; }
+  function mascaraCel(v) { v = v.replace(/\D/g, ''); if (v.indexOf('55') === 0 && v.length > 11) v = v.slice(2); v = v.slice(0, 11); if (v.length > 7) return '(' + v.slice(0, 2) + ') ' + v.charAt(2) + ' ' + v.slice(3, 7) + '-' + v.slice(7); if (v.length > 3) return '(' + v.slice(0, 2) + ') ' + v.charAt(2) + ' ' + v.slice(3); if (v.length > 2) return '(' + v.slice(0, 2) + ') ' + v.slice(2); return v; }
+  if ($('nascimento')) $('nascimento').addEventListener('input', function (e) { e.target.value = mascaraData(e.target.value); });
+  if ($('celular')) $('celular').addEventListener('input', function (e) { e.target.value = mascaraCel(e.target.value); });
+
+  /* ---------- aparecer ao rolar ---------- */
+  var surgem = document.querySelectorAll('.surge');
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (es) {
+      es.forEach(function (x) { if (x.isIntersecting) { x.target.classList.add('visto'); io.unobserve(x.target); } });
+    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+    Array.prototype.forEach.call(surgem, function (x) { io.observe(x); });
+  } else { Array.prototype.forEach.call(surgem, function (x) { x.classList.add('visto'); }); }
+
+  /* ---------- botão flutuante no celular: aparece depois do topo, some no formulário ---------- */
+  var flutua = $('flutua'), topo = document.querySelector('.ceu'), insc = $('inscricao');
+  if (flutua && topo && insc && 'IntersectionObserver' in window) {
+    var passouTopo = false, vendoForm = false;
+    var atualiza = function () {
+      var ver = passouTopo && !vendoForm && !(estado && estado.proxima && !estado.proxima.inscricoesAbertas);
+      flutua.classList.toggle('ver', ver);
+      flutua.setAttribute('aria-hidden', ver ? 'false' : 'true');
+      flutua.querySelector('a').tabIndex = ver ? 0 : -1;
+    };
+    new IntersectionObserver(function (es) { passouTopo = !es[0].isIntersecting; atualiza(); }).observe(topo);
+    new IntersectionObserver(function (es) { vendoForm = es[0].isIntersecting; atualiza(); }).observe(insc);
+  }
+
+  var form = $('form');
+  if (!form) return;
+
+  // "Foi no Céu?" só aparece para quem já consagrou.
+  var campoCeu = $('campo-ceu');
+  if (campoCeu) form.addEventListener('change', function (e) {
+    if (e.target.name !== 'jaConsagrou') return;
+    campoCeu.hidden = e.target.value !== 'sim';
+    if (campoCeu.hidden) Array.prototype.forEach.call(campoCeu.querySelectorAll('input'), function (x) { x.checked = false; });
+  });
+
+  function valor(nome) { var x = form.querySelector('[name="' + nome + '"]:checked') || form.elements[nome]; return x ? String(x.value || '').trim() : ''; }
+  function mostrarErro(msg) { var e = $('erro'); if (!e) return; e.hidden = !msg; e.textContent = msg || ''; }
+
+  function validar(d) {
+    if (pagina !== 'confirmar') {
+      if (d.nome.split(/\s+/).length < 2) return 'Escreva o nome completo.';
+    }
+    if (!/^\d{2}\/\d{2}\/\d{4}$/.test(d.nascimento)) return 'Confira a data de nascimento (dia/mês/ano).';
+    if (d.celular.replace(/\D/g, '').length !== 11) return 'Confira o celular com DDD, por exemplo (49) 9 9999-9999.';
+    if (pagina !== 'confirmar') {
+      if (!d.jaConsagrou) return 'Diga se já consagrou ayahuasca.';
+      if (d.jaConsagrou === 'sim' && !d.consagrouNoCeu) return 'Diga se já consagrou no Céu Caminhos do Amor.';
+      if (!d.pernoite) return 'Diga se pretende pernoitar.';
+    }
+    return '';
+  }
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var d = {
+      acao: pagina === 'confirmar' ? 'confirmar' : 'inscrever',
+      nome: valor('nome'), nascimento: valor('nascimento'), celular: valor('celular'),
+      jaConsagrou: valor('jaConsagrou'), consagrouNoCeu: valor('consagrouNoCeu'), pernoite: valor('pernoite'),
+      resposta: e.submitter ? e.submitter.value : 'vou',
+      empresa: valor('empresa'), tempo: Date.now() - inicioForm
+    };
+    var erro = validar(d);
+    mostrarErro(erro);
+    if (erro) return;
+    var botoes = form.querySelectorAll('button');
+    Array.prototype.forEach.call(botoes, function (b) { b.disabled = true; });
+    var clicado = e.submitter || form.querySelector('button[type=submit]');
+    var textoOriginal = clicado ? clicado.textContent : '';
+    if (clicado) { clicado.textContent = ''; clicado.appendChild(el('span', { 'class': 'gira', 'aria-hidden': 'true' })); clicado.appendChild(el('span', null, 'Enviando…')); }
+    var volta = function () { if (clicado) clicado.textContent = textoOriginal; };
+    var envio = C.API
+      ? fetch(C.API, { method: 'POST', body: JSON.stringify(d) }).then(function (r) { return r.json(); })
+      : new Promise(function (ok) { setTimeout(function () { ok(simular(d)); }, 600); });
+    envio.then(function (res) {
+      if (res && res.ok) mostrarResultado(d, res); else { volta(); mostrarErro((res && res.msg) || 'Não foi possível enviar. Tente de novo.'); Array.prototype.forEach.call(botoes, function (b) { b.disabled = false; }); }
+    }).catch(function () {
+      volta();
+      mostrarErro('Sem conexão com o Céu agora. Confira sua internet e tente de novo.');
+      Array.prototype.forEach.call(botoes, function (b) { b.disabled = false; });
+    });
+  });
+
+  function simular(d) {
+    var p = (estado && estado.proxima) || {};
+    if (d.acao === 'confirmar') return { ok: true, resposta: d.resposta === 'vou' ? 'Vou' : 'Não vou', msg: d.resposta === 'vou' ? 'Presença confirmada. Te esperamos ' + p.dataTexto + ', às 16h.' : 'Tudo certo, registramos que desta vez você não vem. Obrigado por avisar.' };
+    var extra = [];
+    if (d.jaConsagrou === 'nao' || d.consagrouNoCeu === 'nao') extra.push('Como é sua primeira vez no Céu, chegue 1 hora antes para preencher a ficha de anamnese e para a harmonização.');
+    return { ok: true, msg: 'Sua inscrição para ' + p.titulo + ' (' + p.dataTexto + ', às 16h) está registrada.', proximo: 'Na ' + p.segundaTexto + ', a equipe posta na Comunidade o link para confirmar. Confirme até ' + p.prazoTexto + '.', extra: extra, titulo: p.titulo, data: p.data };
+  }
+
+  function linkAgenda(titulo, data) {
+    var d = data.replace(/-/g, '');
+    return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(titulo + ' · Céu Caminhos do Amor') +
+      '&dates=' + d + 'T160000/' + d + 'T220000&ctz=America/Sao_Paulo&location=' + encodeURIComponent(C.ENDERECO || '') +
+      '&details=' + encodeURIComponent('Leve documento com foto, velas, papel higiênico, um alimento para a partilha, sua caneca e agasalho.');
+  }
+
+  function mostrarResultado(d, res) {
+    var caixa = $('caixa-form');
+    var box = el('div', { 'class': 'resultado', role: 'status', tabindex: '-1' });
+    var ok = el('div', { 'class': 'ok' });
+    ok.innerHTML = '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#473631" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+    box.appendChild(ok);
+    var titulo = d.acao === 'confirmar' ? (res.resposta === 'Vou' ? 'Presença confirmada' : 'Resposta registrada') : 'Inscrição feita';
+    box.appendChild(el('h2', null, titulo));
+    box.appendChild(el('p', null, res.msg));
+    if (res.proximo) box.appendChild(el('p', { 'class': 'destaque' }, res.proximo));
+    (res.extra || []).forEach(function (x) { box.appendChild(el('p', null, x)); });
+    if (C.COMUNIDADE) box.appendChild(el('a', { 'class': 'botao terra', href: C.COMUNIDADE, target: '_blank', rel: 'noopener' }, 'Entrar na Comunidade Família Céu'));
+    var p = estado && estado.proxima;
+    if (p && !(d.acao === 'confirmar' && res.resposta !== 'Vou')) box.appendChild(el('a', { 'class': 'botao claro', href: linkAgenda(p.titulo, p.data), target: '_blank', rel: 'noopener' }, 'Salvar na minha agenda'));
+    caixa.textContent = '';
+    caixa.appendChild(box);
+    box.focus();
+    box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+})();

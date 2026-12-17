@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Manual de Instalação</title>
+<meta name="claude:search" content="Manual ilustrado, passo a passo, para colocar no ar o sistema de inscrições das cerimônias do Céu Caminhos do Amor num Mac. Cartões grandes numerados com desenhos das telas, listas para marcar, mensagens prontas com botão de copiar e um guia do que fazer se travar. Lembra um guia de instalação ou tutorial para iniciantes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Jost:wght@400;500;600&display=swap">
+<style>
+@font-face{font-family:"Rumble Brave";src:url(fonts/RumbleBrave.woff2) format("woff2");font-display:swap}
+:root{color-scheme:light;--terra:#473631;--laranja:#f2a032;--salvia:#d2d6b9;--palha:#efdf8b;--sol:#faca2f;--turquesa:#029aa9;--agua:#01707b;--chao:#eceee0;--suave:#5f534b;--t:"Rumble Brave","Abril Fatface",Georgia,serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--chao);color:var(--terra);font:500 20px/1.6 "Jost",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:var(--t);font-weight:400;line-height:1.05;margin:0}
+a{color:var(--agua)}
+:focus-visible{outline:3px solid var(--turquesa);outline-offset:3px}
+.mio{max-width:880px;margin:0 auto;padding:0 20px}
+b,strong{font-weight:600}
+li,p,span{overflow-wrap:anywhere}
+@media (max-width:480px){.k{white-space:normal}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.ceu{background:var(--terra);color:#fbf6e4;padding:48px 0 56px;text-align:center;position:relative;overflow:hidden}
+.ceu svg.sol{width:min(300px,70vw);height:auto;display:block;margin:0 auto -24px}
+.ceu .raios{transform-origin:150px 150px;animation:gira 140s linear infinite}
+@keyframes gira{to{transform:rotate(360deg)}}
+.ceu h1{font-size:clamp(56px,12vw,104px);color:var(--sol)}
+.ceu .sub{font-size:clamp(22px,3.6vw,30px);margin:12px auto 0;max-width:22em;color:#fbf6e4}
+.mapa{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:10px;margin:36px auto 0;max-width:880px;padding:0 20px;list-style:none}
+.mapa a{display:flex;flex-direction:column;align-items:center;gap:6px;text-decoration:none;color:var(--palha);font-size:16px;line-height:1.25}
+.mapa span{display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:var(--sol);color:var(--terra);font:400 28px var(--t)}
+.ceu .tempo{margin-top:28px;font-size:18px;color:var(--palha)}
+</style>
+<header class="ceu">
+  <svg class="sol" viewBox="0 0 300 300" aria-hidden="true">
+    <g class="raios" stroke="#faca2f" stroke-linecap="round" stroke-width="3" id="raios"></g>
+    <circle cx="150" cy="150" r="58" fill="#f2a032" opacity=".25"/>
+    <circle cx="150" cy="150" r="40" fill="#faca2f"/>
+    <path d="M96 116a44 44 0 1 0 0 68a34 34 0 1 1 0-68z" fill="#efdf8b" opacity=".9"/>
+  </svg>
+  <div class="mio">
+    <h1>Manual de Instalação</h1>
+    <p class="sub">Como colocar no ar o sistema de inscrições das cerimônias do Céu, no seu Mac, um passo de cada vez.</p>
+  </div>
+  <ol class="mapa">
+    <li><a href="#antes"><span>✓</span>Antes de começar</a></li>
+    <li><a href="#p1"><span>1</span>Instalar o Claude</a></li>
+    <li><a href="#p2"><span>2</span>Pasta do projeto</a></li>
+    <li><a href="#p3"><span>3</span>Abrir no Code</a></li>
+    <li><a href="#p4"><span>4</span>Conectar o Vítão</a></li>
+    <li><a href="#p5"><span>5</span>Planilha Google</a></li>
+    <li><a href="#p6"><span>6</span>Site no ar</a></li>
+    <li><a href="#p7"><span>7</span>Testar</a></li>
+  </ol>
+  <p class="tempo">Leva mais ou menos 1h30. Dá pra parar no meio e continuar outro dia.</p>
+</header>
+
+<style>
+.intro{background:var(--palha);padding:32px 0}
+.intro p{margin:0;font-size:22px}
+section.passo{padding:56px 0 0}
+.card{background:#fff;border-radius:32px;padding:32px clamp(20px,4vw,44px) 36px;box-shadow:0 2px 0 rgba(71,54,49,.08)}
+.topo{display:flex;align-items:center;gap:20px;margin-bottom:20px;flex-wrap:wrap}
+.num{flex:none;display:grid;place-items:center;width:88px;height:88px;border-radius:50%;background:var(--sol);font:400 48px var(--t);color:var(--terra);box-shadow:0 0 0 10px rgba(250,202,47,.25)}
+.topo h2{font-size:clamp(36px,6vw,52px)}
+.topo small{display:block;font:500 17px "Jost",sans-serif;color:var(--suave);margin-top:6px}
+ol.passos{margin:0;padding:0;list-style:none;counter-reset:p;display:grid;gap:16px}
+ol.passos>li{counter-increment:p;display:grid;grid-template-columns:48px 1fr;gap:14px;align-items:start}
+ol.passos>li::before{content:counter(p);display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--terra);color:var(--sol);font:600 20px "Jost",sans-serif}
+ol.passos ul{margin:8px 0 0;padding-left:22px}
+.k{display:inline-block;background:var(--chao);border:2px solid var(--salvia);border-radius:10px;padding:0 10px;font-weight:600;white-space:nowrap}
+.dica{margin-top:24px;background:#e2f1f2;border-radius:20px;padding:18px 22px;font-size:19px}
+.dica strong{color:var(--agua)}
+.alerta{margin-top:24px;background:#fde7d2;border-radius:20px;padding:18px 22px;font-size:19px}
+.check{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.check label{display:flex;gap:16px;align-items:flex-start;cursor:pointer;background:var(--chao);border-radius:18px;padding:14px 18px}
+.check input{flex:none;width:30px;height:30px;margin:2px 0 0;accent-color:var(--terra)}
+.check input:checked+span{color:var(--suave);text-decoration:line-through}
+.figura{margin:28px 0 0;background:var(--salvia);border-radius:24px;padding:22px;display:grid;gap:10px}
+.figura figcaption{font-size:16px;color:var(--terra)}
+</style>
+
+<div class="intro"><div class="mio">
+  <p>Você não precisa saber programar. O Claude faz a parte técnica; você clica, cola e confere. Leia um passo, faça, e só depois vá pro próximo. Se travar, chame o Vítão: ele entra na mesma conversa pelo celular.</p>
+</div></div>
+
+<main class="mio">
+
+<section class="passo" id="antes"><div class="card">
+  <div class="topo"><div class="num">✓</div><h2>Antes de começar<small>Separe isto. Toque em cada item para marcar.</small></h2></div>
+  <ul class="check">
+    <li><label><input type="checkbox" data-k="a1"><span>Seu <b>Mac</b> ligado na internet e no carregador. Ele fica ligado o tempo todo enquanto você trabalha.</span></label></li>
+    <li><label><input type="checkbox" data-k="a2"><span>O <b>e-mail e a senha da conta Claude do Vítão</b>. É com a conta dele que ele consegue te acompanhar pelo celular.</span></label></li>
+    <li><label><input type="checkbox" data-k="a3"><span>O arquivo <b>ceu-cerimonias.zip</b>, que o Vítão te manda.</span></label></li>
+    <li><label><input type="checkbox" data-k="a4"><span>Acesso à conta Google do Céu, <b>ceucaminhosdoamor@gmail.com</b>, e combinar com quem recebe o código de verificação no celular.</span></label></li>
+      </ul>
+  <div class="dica"><strong>Ainda não tem o link da Comunidade nem os e-mails da equipe?</strong> Tudo bem. Siga assim mesmo: o Claude deixa anotado como pendência e a gente completa depois.</div>
+</div></section>
+
+<section class="passo" id="p1"><div class="card">
+  <div class="topo"><div class="num">1</div><h2>Instalar o Claude<small>Uns 5 minutos</small></h2></div>
+  <ol class="passos">
+    <li><span>No Safari, entre em <b>claude.com/download</b> e clique em <span class="k">Download for macOS</span>.</span></li>
+    <li><span>Abra o arquivo baixado. Na janela que aparece, <b>arraste o ícone do Claude para a pasta Aplicativos</b>.</span></li>
+    <li><span>Abra o Claude pela pasta Aplicativos (ou pelo Launchpad).</span></li>
+    <li><span>Entre com <b>o e-mail da conta do Vítão</b>. Se pedir um código, ele chega no e-mail dele: peça pra ele.</span></li>
+  </ol>
+  <figure class="figura" aria-label="Desenho: arrastar o ícone do Claude para a pasta Aplicativos">
+    <svg viewBox="0 0 640 200" role="img" aria-label="O ícone do Claude sendo arrastado para a pasta Aplicativos">
+      <rect x="10" y="10" width="620" height="180" rx="18" fill="#fff"/>
+      <rect x="90" y="50" width="100" height="100" rx="24" fill="#473631"/>
+      <rect x="112" y="72" width="56" height="56" rx="10" fill="none" stroke="#faca2f" stroke-width="5"/>
+      <text x="140" y="178" text-anchor="middle" font-family="Jost" font-size="18" fill="#473631">Claude</text>
+      <path d="M220 100h180" stroke="#473631" stroke-width="5" stroke-dasharray="12 10"/>
+      <path d="M392 84l24 16-24 16z" fill="#473631"/>
+      <path d="M450 60h50l12 14h48v76h-110z" fill="#029aa9"/>
+      <text x="505" y="178" text-anchor="middle" font-family="Jost" font-size="18" fill="#473631">Aplicativos</text>
+    </svg>
+    <figcaption>Ilustração. A janela real do Mac é parecida com isso.</figcaption>
+  </figure>
+</div></section>
+
+<section class="passo" id="p2"><div class="card">
+  <div class="topo"><div class="num">2</div><h2>Pasta do projeto<small>Uns 2 minutos</small></h2></div>
+  <ol class="passos">
+    <li><span>Baixe o <b>ceu-cerimonias.zip</b> que o Vítão mandou. Ele vai para a pasta <b>Downloads</b>.</span></li>
+    <li><span>No Finder, abra <b>Downloads</b> e dê <b>dois cliques</b> no zip. Aparece a pasta <b>ceu-cerimonias</b>.</span></li>
+    <li><span>Arraste a pasta <b>ceu-cerimonias</b> para <b>Documentos</b>, na barra da esquerda do Finder. Não mude o nome dela.</span></li>
+  </ol>
+</div></section>
+
+<section class="passo" id="p3"><div class="card">
+  <div class="topo"><div class="num">3</div><h2>Abrir no Code<small>Uns 10 minutos</small></h2></div>
+  <ol class="passos">
+    <li><span>No app do Claude, clique na aba <span class="k">Code</span>, no topo.</span></li>
+    <li><span>Embaixo da caixa de mensagem tem uma fileira de botões. No primeiro, escolha <span class="k">Local</span>.</span></li>
+    <li><span>No botão da pasta, escolha <b>Documentos › ceu-cerimonias</b>.</span></li>
+    <li><span>No botão de modo, deixe <span class="k">Manual</span>. Assim o Claude sempre pede licença antes de mexer em algo.</span></li>
+    <li><span>Desça até <a href="#mensagens">Mensagens prontas</a>, toque em <b>Copiar</b> na Mensagem 1, cole na caixa e aperte <span class="k">Enter</span>.</span></li>
+  </ol>
+  <figure class="figura" aria-label="Desenho da aba Code com os botões Local, pasta e Manual">
+    <svg viewBox="0 0 640 250" role="img" aria-label="Janela do Claude com a aba Code selecionada e, embaixo da caixa de mensagem, os botões Local, ceu-cerimonias e Manual">
+      <rect x="10" y="10" width="620" height="230" rx="18" fill="#fff"/>
+      <circle cx="40" cy="36" r="7" fill="#ff5f57"/><circle cx="62" cy="36" r="7" fill="#febc2e"/><circle cx="84" cy="36" r="7" fill="#28c840"/>
+      <rect x="250" y="22" width="140" height="30" rx="15" fill="#efdf8b"/>
+      <text x="320" y="43" text-anchor="middle" font-family="Jost" font-weight="600" font-size="17" fill="#473631">Code</text>
+      <rect x="40" y="90" width="560" height="70" rx="16" fill="#eceee0" stroke="#d2d6b9" stroke-width="2"/>
+      <text x="60" y="131" font-family="Jost" font-size="17" fill="#5f534b">Cole aqui a Mensagem 1…</text>
+      <rect x="40" y="178" width="110" height="38" rx="19" fill="#029aa9"/><text x="95" y="203" text-anchor="middle" font-family="Jost" font-weight="600" font-size="16" fill="#fff">Local</text>
+      <rect x="162" y="178" width="190" height="38" rx="19" fill="#029aa9"/><text x="257" y="203" text-anchor="middle" font-family="Jost" font-weight="600" font-size="16" fill="#fff">ceu-cerimonias</text>
+      <rect x="364" y="178" width="120" height="38" rx="19" fill="#029aa9"/><text x="424" y="203" text-anchor="middle" font-family="Jost" font-weight="600" font-size="16" fill="#fff">Manual</text>
+    </svg>
+    <figcaption>Ilustração. Os nomes dos botões são esses, mas a tela real pode estar um pouco diferente.</figcaption>
+  </figure>
+  <div class="dica"><strong>Quando o Claude pedir permissão</strong>, leia o que ele quer fazer e clique para aprovar. Se não entender, pergunte pra ele: "o que isso vai fazer?".</div>
+</div></section>
+
+<section class="passo" id="p4"><div class="card">
+  <div class="topo"><div class="num">4</div><h2>Conectar o Vítão<small>Uns 2 minutos</small></h2></div>
+  <ol class="passos">
+    <li><span>Na mesma caixa de mensagem, digite <span class="k">/remote-control</span> e aperte <span class="k">Enter</span>.</span></li>
+    <li><span>Se aparecer uma confirmação, clique em <span class="k">Enable Remote Control</span>.</span></li>
+    <li><span>Mande uma mensagem pro Vítão: "Conectei!". Ele abre o Claude no celular, toca em <b>Code</b> e entra na conversa.</span></li>
+  </ol>
+  <figure class="figura" aria-label="Desenho do celular do Vítão mostrando a conversa conectada">
+    <svg viewBox="0 0 640 240" role="img" aria-label="Celular mostrando a lista do Code com a conversa do computador de quem está instalando, com ícone de computador e bolinha verde">
+      <rect x="230" y="10" width="180" height="220" rx="26" fill="#473631"/>
+      <rect x="242" y="28" width="156" height="184" rx="16" fill="#fff"/>
+      <text x="320" y="56" text-anchor="middle" font-family="Jost" font-weight="600" font-size="16" fill="#473631">Code</text>
+      <rect x="254" y="72" width="132" height="50" rx="12" fill="#eceee0"/>
+      <rect x="264" y="86" width="26" height="18" rx="3" fill="none" stroke="#473631" stroke-width="3"/><path d="M270 110h14" stroke="#473631" stroke-width="3"/>
+      <circle cx="292" cy="84" r="6" fill="#28c840"/>
+      <text x="300" y="102" font-family="Jost" font-size="13" fill="#473631">Mac</text>
+      <rect x="254" y="132" width="132" height="12" rx="6" fill="#eceee0"/><rect x="254" y="152" width="100" height="12" rx="6" fill="#eceee0"/>
+      <text x="80" y="120" text-anchor="middle" font-family="Jost" font-size="17" fill="#473631">Computador</text>
+      <text x="80" y="142" text-anchor="middle" font-family="Jost" font-size="17" fill="#473631">de quem instala</text>
+      <path d="M140 126h70" stroke="#029aa9" stroke-width="5" stroke-dasharray="10 8"/>
+      <text x="560" y="120" text-anchor="middle" font-family="Jost" font-size="17" fill="#473631">Celular</text>
+      <text x="560" y="142" text-anchor="middle" font-family="Jost" font-size="17" fill="#473631">do Vítão</text>
+      <path d="M430 126h70" stroke="#029aa9" stroke-width="5" stroke-dasharray="10 8"/>
+    </svg>
+    <figcaption>A conversa aparece pro Vítão com um ícone de computador e uma bolinha verde.</figcaption>
+  </figure>
+  <div class="alerta"><strong>Não feche o app nem desligue o Mac</strong> enquanto estiverem trabalhando. Tudo roda no seu computador. Se ele dormir, a conexão volta sozinha quando acordar.</div>
+</div></section>
+
+<section class="passo" id="p5"><div class="card">
+  <div class="topo"><div class="num">5</div><h2>Planilha Google<small>Uns 30 minutos. Antes, mande a Mensagem 2 pro Claude.</small></h2></div>
+  <ol class="passos">
+    <li><span>No Safari, entre no Google Drive logada em <b>ceucaminhosdoamor@gmail.com</b>.</span></li>
+    <li><span>Clique em <span class="k">Novo</span> › <span class="k">Planilhas Google</span>. Dê o nome <b>Céu · Inscrições das cerimônias</b>.</span></li>
+    <li><span>Na planilha, clique em <span class="k">Extensões</span> › <span class="k">Apps Script</span>. Abre um editor de código.</span></li>
+    <li><span>Apague tudo o que estiver ali. Peça ao Claude o <b>Codigo.gs</b>, copie e cole.</span></li>
+    <li><span>Na engrenagem (<b>Configurações do projeto</b>), marque <b>Mostrar o arquivo de manifesto</b>. Abra o <b>appsscript.json</b> e cole o que o Claude mostrar.</span></li>
+    <li><span>Clique em <span class="k">Salvar</span>. Lá em cima, escolha a função <b>instalar</b> e clique em <span class="k">Executar</span>.</span></li>
+    <li><span>O Google pede autorização. Se aparecer "o Google não verificou este app", clique em <span class="k">Avançado</span> › <span class="k">Acessar</span>. O script é do próprio Céu.</span></li>
+    <li><span>Na planilha devem aparecer as abas <b>Agenda, Inscrições, Irmãos, Painel, Config e Log</b>.</span></li>
+    <li><span>No editor: <span class="k">Implantar</span> › <span class="k">Nova implantação</span> › <b>App da Web</b>. Executar como: <b>Eu</b>. Quem pode acessar: <b>Qualquer pessoa</b>.</span></li>
+    <li><span>Clique em <span class="k">Implantar</span>, copie a URL que termina em <b>/exec</b> e cole no Claude.</span></li>
+  </ol>
+  <div class="dica"><strong>"Qualquer pessoa" não deixa ninguém ver a planilha.</strong> Só deixa o site enviar inscrições pra ela. A planilha em si fica só com a equipe: nunca compartilhe com "qualquer pessoa com o link".</div>
+</div></section>
+
+<section class="passo" id="p6"><div class="card">
+  <div class="topo"><div class="num">6</div><h2>Site no ar<small>Uns 15 minutos. Antes, mande a Mensagem 3 pro Claude.</small></h2></div>
+  <ol class="passos">
+    <li><span>Entre em <b>app.netlify.com</b>. Pode criar a conta com o Google do Céu.</span></li>
+    <li><span>Clique em <span class="k">Add new project</span> › <span class="k">Deploy manually</span>.</span></li>
+    <li><span>No Finder, abra <b>ceu-cerimonias</b> e <b>arraste a pasta site</b> para a área pontilhada do Netlify.</span></li>
+    <li><span>Em <b>Site configuration › Change site name</b>, escreva <b>ceucaminhosdoamor</b>.</span></li>
+    <li><span>Na planilha, aba <b>Config</b>, linha <b>SITE_URL</b>, cole o endereço do site.</span></li>
+  </ol>
+  <figure class="figura" aria-label="Desenho: arrastar a pasta site para o Netlify">
+    <svg viewBox="0 0 640 210" role="img" aria-label="A pasta site sendo arrastada para a área pontilhada do Netlify">
+      <rect x="10" y="10" width="620" height="190" rx="18" fill="#fff"/>
+      <path d="M60 70h60l12 14h58v80h-130z" fill="#029aa9"/>
+      <text x="125" y="190" text-anchor="middle" font-family="Jost" font-weight="600" font-size="18" fill="#473631">site</text>
+      <path d="M220 120h120" stroke="#473631" stroke-width="5" stroke-dasharray="12 10"/>
+      <path d="M332 104l24 16-24 16z" fill="#473631"/>
+      <rect x="380" y="40" width="220" height="140" rx="18" fill="#eceee0" stroke="#473631" stroke-width="3" stroke-dasharray="10 8"/>
+      <text x="490" y="105" text-anchor="middle" font-family="Jost" font-size="17" fill="#473631">Solte a pasta</text>
+      <text x="490" y="128" text-anchor="middle" font-family="Jost" font-size="17" fill="#473631">aqui</text>
+    </svg>
+    <figcaption>Arraste a pasta <b>site</b>, não a pasta ceu-cerimonias inteira.</figcaption>
+  </figure>
+  <div class="dica"><strong>Mudou alguma coisa no site depois?</strong> Arraste a pasta site de novo, na aba <b>Deploys</b> do mesmo projeto no Netlify.</div>
+</div></section>
+
+<section class="passo" id="p7"><div class="card">
+  <div class="topo"><div class="num">7</div><h2>Testar<small>Uns 10 minutos, pelo celular</small></h2></div>
+  <ul class="check">
+    <li><label><input type="checkbox" data-k="t1"><span>Abrir o site no celular: aparecem a <b>Abertura de Portais</b>, a data e <b>R$ 150,00</b>.</span></label></li>
+    <li><label><input type="checkbox" data-k="t2"><span>Fazer uma inscrição com o seu nome.</span></label></li>
+    <li><label><input type="checkbox" data-k="t3"><span>Ver a inscrição na aba <b>Inscrições</b> da planilha.</span></label></li>
+    <li><label><input type="checkbox" data-k="t4"><span>Inscrever de novo com o mesmo celular: não pode criar uma linha nova.</span></label></li>
+    <li><label><input type="checkbox" data-k="t5"><span>No menu <b>Céu</b> da planilha: <b>Gerar e enviar a lista do dia agora</b>. O PDF chega no e-mail.</span></label></li>
+    <li><label><input type="checkbox" data-k="t6"><span>Apagar as inscrições de teste das abas Inscrições e Irmãos.</span></label></li>
+    <li><label><input type="checkbox" data-k="t7"><span>Avisar o Vítão: "Tá no ar!". O link da bio só muda depois do teste com a equipe.</span></label></li>
+  </ul>
+</div></section>
+
+<style>
+.msg{margin-top:20px;background:var(--terra);color:#fbf6e4;border-radius:24px;padding:22px 22px 18px}
+.msg h3{font-size:30px;color:var(--sol)}
+.msg .quando{margin:4px 0 12px;color:var(--palha);font-size:17px}
+.msg pre{margin:0;white-space:pre-wrap;font:500 17px/1.5 "Jost",sans-serif;background:rgba(255,255,255,.08);border-radius:16px;padding:16px}
+.copiar{margin-top:14px;min-height:52px;padding:0 28px;border:0;border-radius:999px;background:var(--sol);color:var(--terra);font:600 19px "Jost",sans-serif;cursor:pointer}
+.travou{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.travou div{background:var(--chao);border-radius:20px;padding:18px 20px}
+.travou b{display:block;margin-bottom:4px}
+footer{text-align:center;padding:56px 20px 72px;font-family:var(--t);font-size:32px;color:var(--terra)}
+</style>
+
+<section class="passo" id="mensagens"><div class="card">
+  <div class="topo"><div class="num">✉</div><h2>Mensagens prontas<small>Toque em Copiar e cole no Claude, na hora indicada</small></h2></div>
+  <div id="lista-msg"></div>
+</div></section>
+
+<section class="passo" id="travou"><div class="card">
+  <div class="topo"><div class="num">?</div><h2>Se travar<small>Respira. Tudo tem volta.</small></h2></div>
+  <div class="travou">
+    <div><b>Não entendi o Claude</b>Escreva: "explica mais simples, passo a passo".</div>
+    <div><b>Apareceu um erro vermelho</b>Tire um print (Cmd + Shift + 4), arraste pra conversa e escreva "deu esse erro".</div>
+    <div><b>Não sei se aprovo a permissão</b>Pergunte "o que isso vai fazer?". Na dúvida, chame o Vítão.</div>
+    <div><b>O Google pede um código</b>Fale com quem tem o celular da conta do Céu.</div>
+    <div><b>O Vítão não acha a conversa</b>Digite /remote-control de novo e confira se o Mac está ligado.</div>
+    <div><b>Vou continuar outro dia</b>Escreva "vamos parar aqui, anota onde paramos". Depois, abra a mesma conversa e cole a Mensagem 4.</div>
+  </div>
+  <div class="alerta"><strong>Nunca escreva senhas na conversa com o Claude.</strong> Senha se digita direto no site do Google ou do Netlify.</div>
+</div></section>
+
+</main>
+<footer>Aho Mitakuye Oyasin</footer>
+
+<script>
+{
+  const raios = document.getElementById('raios');
+  for (let i = 0; i < 36; i++) {
+    const a = i * Math.PI / 18, longo = i % 2 === 0;
+    const l = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    l.setAttribute('x1', 150 + Math.cos(a) * 66); l.setAttribute('y1', 150 + Math.sin(a) * 66);
+    l.setAttribute('x2', 150 + Math.cos(a) * (longo ? 140 : 104)); l.setAttribute('y2', 150 + Math.sin(a) * (longo ? 140 : 104));
+    l.setAttribute('opacity', longo ? '.9' : '.55');
+    raios.appendChild(l);
+  }
+
+  const MSG = [
+    ['Mensagem 1', 'No passo 3, para começar', `Oi, Claude! Sou [SEU NOME] e vou implantar o sistema de inscrições das cerimônias do Céu Caminhos do Amor. Não tenho conhecimento técnico e estou num Mac.
+
+Antes de tudo, leia o CLAUDE.md e os arquivos da pasta docs. Depois:
+1. Me explique em 5 linhas, bem simples, o que vamos fazer hoje.
+2. Me guie UM passo por vez. Espere eu dizer "feito" antes de passar pro próximo.
+3. Use palavras simples e diga exatamente onde clicar e o que vou ver na tela.
+4. Não instale nada no meu computador sem me perguntar antes.
+5. Não mude nenhuma regra da seção "O que foi decidido" do CLAUDE.md.
+6. No fim de cada etapa, me diga o que ficou pendente.`],
+    ['Mensagem 2', 'No passo 5, antes da planilha', `Vamos fazer a parte do Google agora: a planilha e o script. Me guie pelo docs/GUIA-INSTALACAO.md, Parte 1, um passo por vez. Quando eu precisar copiar o Codigo.gs ou o appsscript.json, me mostre o conteúdo inteiro num bloco só, pra eu copiar de uma vez. Os e-mails da equipe eu ainda não tenho: deixe o EMAILS_EQUIPE com o e-mail do Céu e anote como pendência. No fim, me peça a URL que termina em /exec.`],
+    ['Mensagem 3', 'No passo 6, antes do Netlify', `Agora o site. Preencha o site/config.js com a URL do script que eu te passei. O link da Comunidade eu ainda não tenho: deixe vazio e anote como pendência. Confira comigo os contatos e o valor de R$ 150,00. Depois me diga exatamente qual pasta eu arrasto pro Netlify e me guie no resto.`],
+    ['Mensagem 4', 'Para continuar em outro dia', `Oi, Claude, voltei! Leia o CLAUDE.md de novo, me diga em que passo paramos e o que ainda está pendente. Depois seguimos um passo por vez.`]
+  ];
+  const lista = document.getElementById('lista-msg');
+  MSG.forEach(([t, q, txt]) => {
+    const box = document.createElement('div'); box.className = 'msg';
+    const h = document.createElement('h3'); h.textContent = t;
+    const p = document.createElement('p'); p.className = 'quando'; p.textContent = q;
+    const pre = document.createElement('pre'); pre.textContent = txt;
+    const b = document.createElement('button'); b.className = 'copiar'; b.type = 'button'; b.textContent = 'Copiar ' + t.toLowerCase();
+    b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(txt); b.textContent = 'Copiada!'; }
+      catch (e) { const r = document.createRange(); r.selectNodeContents(pre); const s = getSelection(); s.removeAllRanges(); s.addRange(r); b.textContent = 'Texto selecionado: use Cmd + C'; }
+      setTimeout(() => { b.textContent = 'Copiar ' + t.toLowerCase(); }, 2500);
+    });
+    box.append(h, p, pre, b); lista.appendChild(box);
+  });
+
+  let marcados = {};
+  try { marcados = JSON.parse(localStorage.getItem('manual-fer') || '{}'); } catch (e) {}
+  document.querySelectorAll('input[data-k]').forEach(c => {
+    c.checked = !!marcados[c.dataset.k];
+    c.addEventListener('change', () => { marcados[c.dataset.k] = c.checked; try { localStorage.setItem('manual-fer', JSON.stringify(marcados)); } catch (e) {} });
+  });
+}
+</script>
+</body>
+</html>

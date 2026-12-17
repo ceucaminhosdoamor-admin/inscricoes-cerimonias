@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Confirmar presença no Céu Caminhos do Amor</title>
+<meta name="theme-color" content="#473631">
+<link rel="icon" href="img/favicon.png">
+<link rel="preload" href="fonts/RumbleBrave.woff2" as="font" type="font/woff2" crossorigin>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="styles.css">
+<script src="config.js" defer></script>
+<script src="app.js" defer></script>
+</head>
+<body data-pagina="confirmar">
+<header class="ceu curto">
+  <picture class="foto">
+    <img src="img/fogo-1400.webp" srcset="img/fogo-800.webp 800w, img/fogo-1400.webp 1400w, img/fogo-2000.webp 2000w" sizes="100vw" width="2000" height="1597" alt="" fetchpriority="high" decoding="async">
+  </picture>
+  <div class="mio">
+    <img class="logo" id="logo" src="img/logo-160.webp" srcset="img/logo-160.webp 160w, img/logo-320.webp 320w" sizes="96px" width="160" height="144" alt="Céu Caminhos do Amor">
+    <p class="casa">Confirmação de presença no Céu Caminhos do Amor</p>
+    <h1 id="titulo">Abertura de Portais</h1>
+    <p class="quando" id="quando">Sábado, 6 de fevereiro, às 16h</p>
+    <p class="aviso" id="aviso-ceu" hidden></p>
+  </div>
+</header>
+
+<main class="mio confirmar">
+  <div id="caixa-form">
+    <form class="ficha" id="form" novalidate>
+      <h2>Você vem?</h2>
+      <p class="lead" id="lead-conf">Use o mesmo celular e a mesma data de nascimento da inscrição.</p>
+      <p class="prevista" id="prevista" hidden>Esta é uma prévia: nada do que você preencher é enviado.</p>
+      <div class="campo">
+        <label for="celular">Celular (WhatsApp)</label>
+        <input id="celular" name="celular" type="tel" inputmode="tel" placeholder="(49) 9 9999-9999" maxlength="16" autocomplete="tel-national" required>
+      </div>
+      <div class="campo">
+        <label for="nascimento">Data de nascimento</label>
+        <input id="nascimento" name="nascimento" type="text" inputmode="numeric" placeholder="dd/mm/aaaa" maxlength="10" autocomplete="bday" required>
+      </div>
+      <div class="isca" aria-hidden="true"><label for="empresa">Empresa</label><input id="empresa" name="empresa" type="text" tabindex="-1" autocomplete="off"></div>
+      <p class="erro" id="erro" role="alert" hidden></p>
+      <button class="botao terra" type="submit" name="resposta" value="vou">Vou, estarei lá</button>
+      <button class="botao claro" type="submit" name="resposta" value="nao">Desta vez não vou</button>
+      <p class="nota">Mudou algo na sua saúde ou nas medicações desde a sua ficha? Avise a equipe ao chegar, para atualizarmos a ficha com você.</p>
+    </form>
+  </div>
+  <p class="rodape"><span>Ainda não se inscreveu? <a href="index.html#inscricao">Faça sua inscrição</a>.</span></p>
+</main>
+</body>
+</html>
