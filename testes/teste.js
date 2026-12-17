@@ -245,6 +245,11 @@ t('carona: chave da cidade', ctx.chaveCidade_("São Miguel d'Oeste/SC") === 'sao
 // padrão: inscrição abre sempre no domingo (dia seguinte à cerimônia de sábado), da 2ª cerimônia em diante
 const dom = ctx.agenda_().slice(1).map(c => new Date(c.abre + 'T12:00:00Z').getUTCDay());
 t('agenda: da 2ª em diante a inscrição abre sempre no domingo', dom.length === 10 && dom.every(d => d === 0), dom);
+ctx.instalar();
+const dcol = aba('Agenda').rows.slice(1).map(r => String(r[3]));
+t('agenda: coluna D preenchida à vista, domingos da 2ª em diante', dcol.every(v => /^\d{4}-\d{2}-\d{2}$/.test(v)) && dcol.slice(1).every(v => new Date(v + 'T12:00:00Z').getUTCDay() === 0), dcol);
+t('agenda: 2ª cerimônia abre domingo 07/02/2027', dcol[1] === '2027-02-07', dcol[1]);
+t('agenda: instalar não sobrescreve data já escrita', dcol[0] === '2027-01-11', dcol[0]);
 t('agenda: todas as cerimônias são aos sábados', ctx.agenda_().every(c => new Date(c.data + 'T12:00:00Z').getUTCDay() === 6));
 
 // ---------- painel da equipe ----------

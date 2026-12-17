@@ -129,9 +129,25 @@ function instalar() {
   });
   ScriptApp.newTrigger('rotinaHoraria').timeBased().everyHours(1).create();
 
+  preencheAberturas_();
   chavePainel_();
   atualizarPainel();
   return 'Instalado. Agora publique como app da Web (Implantar > Nova implantação). Depois use o menu Céu > Mostrar o link do painel.';
+}
+
+/**
+ * Deixa à vista na aba Agenda o dia em que cada inscrição abre.
+ * Coluna D vazia = abre no dia seguinte à cerimônia anterior (sempre um domingo). Aqui o sistema escreve essa data.
+ * O que já estiver escrito na coluna D nunca é mexido.
+ */
+function preencheAberturas_() {
+  var aba = aba_(ABAS.AGENDA);
+  if (!aba) return;
+  var linhas = ler_(aba);
+  agenda_().forEach(function (c) {
+    var atual = linhas[c.linha - 2] && linhas[c.linha - 2][3];
+    if (!String(atual || '').trim()) aba.getRange(c.linha, 4).setValue(c.abre);
+  });
 }
 
 /* ================================ Web app ================================= */
