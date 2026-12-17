@@ -149,7 +149,7 @@ function doPost(e) {
     return json_({ ok: false, msg: 'Ação desconhecida.' });
   } catch (err) {
     log_('erro', String(err && err.message || err).slice(0, 300));
-    return json_({ ok: false, msg: 'Algo deu errado do nosso lado. Tente de novo em alguns minutos ou fale com a equipe no privado.' });
+    return json_({ ok: false, msg: 'Algo deu errado do nosso lado. Tente de novo em alguns minutos ou fale com o Céu no privado.' });
   }
 }
 
@@ -343,7 +343,7 @@ function inscrever_(dados) {
   var c = proxima_(agora);
   if (!c) return { ok: false, msg: 'Ainda não há cerimônia com inscrição aberta. Acompanhe os avisos na Comunidade.' };
   if (agora < c.abreEm) return { ok: false, msg: 'As inscrições para ' + c.titulo + ' abrem em ' + diaTexto_(c.abre) + '.' };
-  if (agora >= c.prazo) return { ok: false, msg: 'As inscrições para ' + c.titulo + ' já fecharam. Fale com a equipe no privado.' };
+  if (agora >= c.prazo) return { ok: false, msg: 'As inscrições para ' + c.titulo + ' já fecharam. Fale com o Céu no privado.' };
 
   var cfg = config_();
   var idade = idadeEm_(nasc, c.data);
@@ -381,12 +381,12 @@ function inscrever_(dados) {
   var msg = 'Sua inscrição para ' + c.titulo + ' (' + diaTexto_(c.data) + ', às ' + cfg.HORA_INICIO.replace(':00', 'h') + ') está registrada.';
   var proximo = naSemana
     ? 'Como já estamos na semana do trabalho, sua presença ficou confirmada.'
-    : 'Na ' + diaTexto_(c.segunda) + ', a equipe posta na Comunidade o link para confirmar. Confirme até ' + diaTexto_(c.quinta) + ', às ' + cfg.HORA_PRAZO.replace(':00', 'h') + '.';
+    : 'Na ' + diaTexto_(c.segunda) + ', o Céu posta na Comunidade o link para confirmar. Confirme até ' + diaTexto_(c.quinta) + ', às ' + cfg.HORA_PRAZO.replace(':00', 'h') + '.';
   var extra = [];
   if (jaConsagrou === 'Não' || noCeu === 'Não') extra.push('Como é sua primeira vez no Céu, chegue 1 hora antes para preencher a ficha de anamnese e para a harmonização.');
   if (carona === 'Preciso') extra.push('Anotamos que você precisa de carona saindo de ' + cidade + '. Se acharmos alguém da sua região, o Céu chama você no WhatsApp.');
   if (carona === 'Ofereço') extra.push('Obrigado por oferecer carona saindo de ' + cidade + '. Se alguém da sua região precisar, o Céu chama você no WhatsApp.');
-  if (precisaTermo) extra.push('Para menores de 18 anos, fale com a equipe para receber o termo de autorização. Ele precisa ser assinado e reconhecido em cartório pelos responsáveis, e um deles acompanha você na cerimônia.');
+  if (precisaTermo) extra.push('Para menores de 18 anos, fale com o Céu para receber o termo de autorização. Ele precisa ser assinado e reconhecido em cartório pelos responsáveis, e um deles acompanha você na cerimônia.');
   return { ok: true, msg: msg, proximo: proximo, extra: extra, titulo: c.titulo, data: c.data, confirmada: naSemana };
 }
 
@@ -420,7 +420,7 @@ function confirmar_(dados) {
   var c = proxima_(agora);
   if (!c) return { ok: false, msg: 'Não há cerimônia aguardando confirmação agora.' };
   if (agora < c.confirmaDesde) return { ok: false, msg: 'A confirmação para ' + c.titulo + ' abre na ' + diaTexto_(c.segunda) + '.' };
-  if (agora >= c.prazo) return { ok: false, msg: 'O prazo de confirmação já passou. Fale com a equipe no privado.' };
+  if (agora >= c.prazo) return { ok: false, msg: 'O prazo de confirmação já passou. Fale com o Céu no privado.' };
 
   var carimbo = Utilities.formatDate(agora, TZ, 'yyyy-MM-dd HH:mm');
   var lock = LockService.getScriptLock();

@@ -83,11 +83,11 @@
       if ($('lead-insc')) $('lead-insc').textContent = 'Para ' + artigo(p.titulo) + ' ' + p.titulo + '. Leva um minuto.';
       if (pagina === 'confirmar') {
         if (!p.confirmacaoAberta) {
-          var m = p.encerradas ? 'O prazo de confirmação já passou. Fale com a equipe no privado.' : 'A confirmação abre na ' + p.segundaTexto + '.';
+          var m = p.encerradas ? 'O prazo de confirmação já passou. Fale com o Céu no privado.' : 'A confirmação abre na ' + p.segundaTexto + '.';
           bloquear(m);
         } else if (aviso) { aviso.hidden = false; aviso.textContent = 'Confirme até ' + p.prazoTexto + '.'; }
       } else if (!p.inscricoesAbertas) {
-        bloquear(p.encerradas ? 'As inscrições para esta cerimônia já fecharam. Fale com a equipe no privado.' : 'As inscrições abrem em ' + p.abreTexto + '.');
+        bloquear(p.encerradas ? 'As inscrições para esta cerimônia já fecharam. Fale com o Céu no privado.' : 'As inscrições abrem em ' + p.abreTexto + '.');
       }
     }
     if (s.valor && $('valor')) $('valor').textContent = s.valor + ', só em espécie';
@@ -291,7 +291,7 @@
     if (d.jaConsagrou === 'nao' || d.consagrouNoCeu === 'nao') extra.push('Como é sua primeira vez no Céu, chegue 1 hora antes para preencher a ficha de anamnese e para a harmonização.');
     if (d.carona === 'preciso') extra.push('Anotamos que você precisa de carona saindo de ' + d.cidade + '. Se acharmos alguém da sua região, o Céu chama você no WhatsApp.');
     if (d.carona === 'ofereco') extra.push('Obrigado por oferecer carona saindo de ' + d.cidade + '. Se alguém da sua região precisar, o Céu chama você no WhatsApp.');
-    return { ok: true, msg: 'Sua inscrição para ' + p.titulo + ' (' + p.dataTexto + ', às 16h) está registrada.', proximo: 'Na ' + p.segundaTexto + ', a equipe posta na Comunidade o link para confirmar. Confirme até ' + p.prazoTexto + '.', extra: extra, titulo: p.titulo, data: p.data };
+    return { ok: true, msg: 'Sua inscrição para ' + p.titulo + ' (' + p.dataTexto + ', às 16h) está registrada.', proximo: 'Na ' + p.segundaTexto + ', o Céu posta na Comunidade o link para confirmar. Confirme até ' + p.prazoTexto + '.', extra: extra, titulo: p.titulo, data: p.data };
   }
 
   function linkAgenda(titulo, data) {
