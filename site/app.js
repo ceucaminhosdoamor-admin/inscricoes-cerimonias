@@ -289,8 +289,8 @@
     if (d.acao === 'confirmar') return { ok: true, resposta: d.resposta === 'vou' ? 'Vou' : 'Não vou', msg: d.resposta === 'vou' ? 'Presença confirmada. Te esperamos ' + p.dataTexto + ', às 16h.' : 'Tudo certo, registramos que desta vez você não vem. Obrigado por avisar.' };
     var extra = [];
     if (d.jaConsagrou === 'nao' || d.consagrouNoCeu === 'nao') extra.push('Como é sua primeira vez no Céu, chegue 1 hora antes para preencher a ficha de anamnese e para a harmonização.');
-    if (d.carona === 'preciso') extra.push('Anotamos que você precisa de carona saindo de ' + d.cidade + '. Se acharmos alguém da sua região, a equipe chama você no WhatsApp.');
-    if (d.carona === 'ofereco') extra.push('Obrigado por oferecer carona saindo de ' + d.cidade + '. Se alguém da sua região precisar, a equipe chama você no WhatsApp.');
+    if (d.carona === 'preciso') extra.push('Anotamos que você precisa de carona saindo de ' + d.cidade + '. Se acharmos alguém da sua região, o Céu chama você no WhatsApp.');
+    if (d.carona === 'ofereco') extra.push('Obrigado por oferecer carona saindo de ' + d.cidade + '. Se alguém da sua região precisar, o Céu chama você no WhatsApp.');
     return { ok: true, msg: 'Sua inscrição para ' + p.titulo + ' (' + p.dataTexto + ', às 16h) está registrada.', proximo: 'Na ' + p.segundaTexto + ', a equipe posta na Comunidade o link para confirmar. Confirme até ' + p.prazoTexto + '.', extra: extra, titulo: p.titulo, data: p.data };
   }
 
