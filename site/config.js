@@ -4,7 +4,7 @@ window.CEU = {
   API: '',
 
   // Link de convite da Comunidade Família Céu no WhatsApp.
-  COMUNIDADE: '',
+  COMUNIDADE: 'https://chat.whatsapp.com/KV1Uz4ez8AW0FLF5kxB7Rz',
 
   // Valor de troca. Use o mesmo que está na aba Config da planilha.
   VALOR: 'R$ 150,00',
