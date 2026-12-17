@@ -81,6 +81,9 @@ function onOpen() {
     .addItem('Atualizar caronas agora', 'atualizarCaronas')
     .addItem('Enviar quadro de caronas agora', 'enviarCaronasAgora')
     .addItem('Fazer backup agora', 'fazerBackup')
+    .addSeparator()
+    .addItem('Mostrar o link do painel', 'mostrarLinkPainel')
+    .addItem('Trocar a chave do painel (invalida o link antigo)', 'trocarChavePainel')
     .addToUi();
 }
 
@@ -126,8 +129,9 @@ function instalar() {
   });
   ScriptApp.newTrigger('rotinaHoraria').timeBased().everyHours(1).create();
 
+  chavePainel_();
   atualizarPainel();
-  return 'Instalado. Agora publique como app da Web (Implantar > Nova implantação).';
+  return 'Instalado. Agora publique como app da Web (Implantar > Nova implantação). Depois use o menu Céu > Mostrar o link do painel.';
 }
 
 /* ================================ Web app ================================= */
@@ -135,7 +139,7 @@ function instalar() {
 function doGet(e) {
   var acao = e && e.parameter && e.parameter.acao;
   if (acao === 'status') return json_(status_());
-  if (acao === 'painel') return painel_();
+  if (acao === 'painel') return painel_(e.parameter.k);
   return json_({ ok: true, msg: 'Céu Caminhos do Amor' });
 }
 
@@ -158,27 +162,51 @@ function doPost(e) {
 
 /* ============================ Painel da equipe ============================= */
 /*
- * Página privada da equipe: ...exec?acao=painel
- * Só abre para os e-mails de EMAILS_EQUIPE. Na implantação aberta ao público o Google não informa
- * quem está vendo (e-mail vazio), então ali o painel NUNCA abre. Ele só funciona na segunda
- * implantação, "Executar como: usuário que acessa" + "Qualquer pessoa com Conta do Google".
+ * Página privada da equipe: ...exec?acao=painel&k=CHAVE
+ * A CHAVE é longa, aleatória e fica só nas Propriedades do script. Sem a chave certa, nada aparece.
+ * Quem tem o link vê o painel, então ele só vai para a equipe. Perdeu o controle do link?
+ * Menu Céu > "Trocar a chave do painel" e o link antigo para de funcionar na hora.
  */
 
-function equipeAutorizada_(email) {
-  email = String(email || '').trim().toLowerCase();
-  if (!email) return false;
-  return String(config_().EMAILS_EQUIPE || '').toLowerCase().split(/[,;\s]+/).indexOf(email) >= 0;
+function chavePainel_(nova) {
+  var props = PropertiesService.getScriptProperties();
+  var k = props.getProperty('PAINEL_CHAVE');
+  if (!k || nova) {
+    k = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '');
+    props.setProperty('PAINEL_CHAVE', k);
+  }
+  return k;
 }
 
-function emailAtivo_() {
-  try { return Session.getActiveUser().getEmail(); } catch (e) { return ''; }
+function chaveConfere_(k) {
+  var certa = chavePainel_();
+  k = String(k || '');
+  if (k.length !== certa.length) return false;
+  var dif = 0;
+  for (var i = 0; i < k.length; i++) dif |= k.charCodeAt(i) ^ certa.charCodeAt(i);
+  return dif === 0;
 }
 
-function painel_() {
-  var email = emailAtivo_();
+function linkPainel_() {
+  var base = '';
+  try { base = ScriptApp.getService().getUrl(); } catch (e) { /* sem implantação ainda */ }
+  return (base || 'URL_DA_IMPLANTAÇÃO') + '?acao=painel&k=' + chavePainel_();
+}
+
+function mostrarLinkPainel() {
+  SpreadsheetApp.getUi().alert('Link do painel da equipe', 'Copie, abra no celular e salve nos favoritos. Só passe para quem é da equipe:\n\n' + linkPainel_(), SpreadsheetApp.getUi().ButtonSet.OK);
+}
+
+function trocarChavePainel() {
+  chavePainel_(true);
+  SpreadsheetApp.getUi().alert('Chave trocada', 'O link antigo não abre mais. Novo link:\n\n' + linkPainel_(), SpreadsheetApp.getUi().ButtonSet.OK);
+}
+
+function painel_(k) {
   var html;
-  if (!equipeAutorizada_(email)) {
-    html = paginaPainel_('Painel do Céu', '<p class="aviso">Esta página é só da equipe do Céu. Entre com a conta ceucaminhosdoamor@gmail.com e abra de novo.</p>');
+  if (!chaveConfere_(k)) {
+    log_('painel', 'acesso negado');
+    html = paginaPainel_('Painel do Céu', '<p class="aviso">Esta página é só da equipe do Céu. Peça o link completo para quem cuida do sistema.</p>');
   } else {
     try { html = paginaPainel_('Painel do Céu', corpoPainel_()); }
     catch (err) {
@@ -215,13 +243,13 @@ function paginaPainel_(titulo, corpo) {
     '.vazio{color:var(--mudo);margin:4px 0 14px}.aviso{background:var(--bg2);border:1px solid var(--linha);border-radius:14px;padding:18px;margin-top:30px;text-align:center}' +
     '.nota{color:var(--mudo);font-size:13px;margin:26px 0 0;text-align:center}' +
     '@media(max-width:560px){body{padding:0 10px 40px}section{padding:14px 12px 6px}td,th{padding:9px 5px}table{font-size:14px}}';
-  return '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>' + esc_(titulo) + '</title>' +
+  return '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><title>' + esc_(titulo) + '</title>' +
     '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Jost:wght@400;600&display=swap">' +
     '<style>' + css + '</style></head><body><div class="wrap">' + corpo + '</div></body></html>';
 }
 
 function zapLink_(cel, rotulo) {
-  return cel ? '<a class="zap" target="_blank" rel="noopener" href="' + esc_(zap_(cel)) + '">' + esc_(rotulo || 'WhatsApp') + '</a>' : '';
+  return cel ? '<a class="zap" target="_blank" rel="noopener noreferrer" href="' + esc_(zap_(cel)) + '">' + esc_(rotulo || 'WhatsApp') + '</a>' : '';
 }
 
 function tabela_(cab, linhas, vazio) {

@@ -4,6 +4,7 @@ function shift(d){ return new Date(d.getTime() - 3*3600000); }
 function pad(n,l=2){ return String(n).padStart(l,'0'); }
 function isoWeek(d){ const t=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate())); const day=t.getUTCDay()||7; t.setUTCDate(t.getUTCDate()+4-day); const y=new Date(Date.UTC(t.getUTCFullYear(),0,1)); return [t.getUTCFullYear(), Math.ceil(((t-y)/86400000+1)/7)]; }
 const Utilities = {
+  getUuid(){ const h=()=>Math.floor(Math.random()*16).toString(16); return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,h); },
   formatDate(d, tz, f){
     const s = shift(d);
     const map = { yyyy:s.getUTCFullYear(), MM:pad(s.getUTCMonth()+1), dd:pad(s.getUTCDate()), HH:pad(s.getUTCHours()), mm:pad(s.getUTCMinutes()), ss:pad(s.getUTCSeconds()) };

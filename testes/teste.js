@@ -240,19 +240,25 @@ t('carona: mesma cidade vem antes da direção', /Saulo Mesma Cidade .*Rita Leva
 t('carona: chave da cidade', ctx.chaveCidade_("São Miguel d'Oeste/SC") === 'sao miguel d oeste' && ctx.chaveCidade_('Chapecó (SC)') === 'chapeco', ctx.chaveCidade_('Chapecó (SC)'));
 
 // ---------- painel da equipe ----------
-M.usuario = '';
-let ph = ctx.painel_().html;
-t('painel: anônimo não vê nada', /só da equipe/.test(ph) && !/Rita Leva/.test(ph), ph.slice(0, 80));
-M.usuario = 'estranho@gmail.com';
-ph = ctx.painel_().html;
-t('painel: outro e-mail não vê nada', /só da equipe/.test(ph) && !/Rita Leva/.test(ph));
-M.usuario = 'CeuCaminhosDoAmor@gmail.com';
-ph = ctx.painel_().html;
-t('painel: equipe vê a cerimônia e as caronas', /Rita Leva Chapeco/.test(ph) && /Caronas casadas/.test(ph) && /wa\.me\/5549991120002/.test(ph), ph.slice(0, 200));
-t('painel: sem script injetado', !/<script/.test(ctx.corpoPainel_()));
-t('painel: doGet entrega o painel', ctx.doGet({ parameter: { acao: 'painel' } }).html !== undefined);
+const chave = ctx.chavePainel_();
+t('painel: chave longa e criada uma vez', chave.length >= 60 && ctx.chavePainel_() === chave, chave.length);
+let ph = ctx.painel_('').html;
+t('painel: sem chave não vê nada', /só da equipe/.test(ph) && !/Rita Leva/.test(ph), ph.slice(0, 80));
+ph = ctx.painel_('chave-errada').html;
+t('painel: chave errada não vê nada', /só da equipe/.test(ph) && !/Rita Leva/.test(ph));
+ph = ctx.painel_(chave.slice(0, -1) + 'x').html;
+t('painel: chave quase certa não vê nada', /só da equipe/.test(ph));
+ph = ctx.painel_(chave).html;
+t('painel: chave certa vê a cerimônia e as caronas', /Rita Leva Chapeco/.test(ph) && /Caronas casadas/.test(ph) && /wa\.me\/5549991120002/.test(ph), ph.slice(0, 200));
+t('painel: links externos sem referrer', /rel="noopener noreferrer"/.test(ph) && /no-referrer/.test(ph) && /noindex/.test(ph));
+t('painel: link completo tem a chave', ctx.linkPainel_().indexOf('acao=painel&k=' + chave) > 0);
+ctx.trocarChavePainel = ctx.trocarChavePainel;
+const nova = ctx.chavePainel_(true);
+t('painel: trocar chave invalida a antiga', nova !== chave && /só da equipe/.test(ctx.painel_(chave).html) && /Caronas casadas/.test(ctx.painel_(nova).html));
+t('painel: nome com html é escapado', !/<script/.test(ctx.corpoPainel_()));
+t('painel: doGet com chave entrega o painel', /Caronas casadas/.test(ctx.doGet({ parameter: { acao: 'painel', k: nova } }).html));
+t('painel: doGet sem chave nega', /só da equipe/.test(ctx.doGet({ parameter: { acao: 'painel' } }).html));
 t('painel: doGet sem ação continua simples', JSON.parse(ctx.doGet({ parameter: {} }).s).ok === true);
-M.usuario = '';
 // direção das cidades da região vem pronta
 ctx.registraCidade_('Seara - SC');
 const lseara = aba('Cidades').rows.filter(l => /seara/i.test(l[0]))[0];

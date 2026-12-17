@@ -135,3 +135,7 @@ A fonte oficial é a aba Agenda. `site/config.js` tem uma cópia só para o modo
 - Nível 2: lembrete individual no WhatsApp (Meta Cloud API).
 - Inscrição para os eventos do domingo (Caminhar em Beleza, Rapé Conduzido, Cirandas) e para os Círculos do Sol e da Lua, reaproveitando a mesma base.
 - Relatório anual: quantos novos por mês, retorno de quem veio pela primeira vez.
+
+## Painel da equipe (17/12/2026)
+- UMA implantação só (anônima, executa como o dono). O painel abre por `...exec?acao=painel&k=CHAVE`; a chave fica nas Propriedades do script (PAINEL_CHAVE). Menu Céu > "Mostrar o link do painel" / "Trocar a chave do painel".
+- Tabela DIRECOES_REGIAO (Oeste SC) é rascunho; a aba Cidades manda mais.
