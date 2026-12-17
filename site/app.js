@@ -177,10 +177,14 @@
      Lembra nome, nascimento e celular. "Já consagrou" só volta preenchido quando foi
      "Sim, no Céu" (isso não muda mais). Pernoite é decisão de cada mês: nunca é lembrado. */
   var CHAVE = 'ceu-inscricao';
+  // "Inscrever mais uma pessoa": a página recarrega vazia e não mexe na lembrança de quem usa o aparelho.
+  var outraPessoa = false;
+  try { outraPessoa = sessionStorage.getItem('ceu-outra') === '1'; } catch (e) { /* segue */ }
   function lerLembranca() {
     try { var x = JSON.parse(localStorage.getItem(CHAVE) || 'null'); return x && typeof x === 'object' ? x : null; } catch (e) { return null; }
   }
   function guardarLembranca(d) {
+    if (outraPessoa) return;
     try {
       var x = lerLembranca() || {};
       ['nome', 'nascimento', 'celular', 'cidade'].forEach(function (k) { if (d[k]) x[k] = d[k]; });
@@ -191,7 +195,7 @@
   function marcar(nome, v) { var r = form.querySelector('[name="' + nome + '"][value="' + v + '"]'); if (r) r.checked = true; }
   (function preencher() {
     var x = lerLembranca();
-    if (!x || !x.celular) return;
+    if (outraPessoa || !x || !x.celular) return;
     if (x.cidade && form.elements.cidade && !form.elements.cidade.value) form.elements.cidade.value = x.cidade;
     var campos = ['nome', 'nascimento', 'celular'].filter(function (k) { return x[k] && form.elements[k] && !form.elements[k].value; });
     if (!campos.length) return;
@@ -317,6 +321,14 @@
     if (C.COMUNIDADE) box.appendChild(el('a', { 'class': 'botao terra', href: C.COMUNIDADE, target: '_blank', rel: 'noopener' }, 'Entrar na Comunidade Céu Caminhos do Amor'));
     var p = estado && estado.proxima;
     if (p && !(d.acao === 'confirmar' && res.resposta !== 'Vou')) box.appendChild(el('a', { 'class': 'botao claro', href: linkAgenda(p.titulo, p.data), target: '_blank', rel: 'noopener' }, 'Salvar na minha agenda'));
+    if (d.acao === 'inscrever') {
+      var outra = el('button', { type: 'button', 'class': 'botao claro' }, 'Inscrever mais uma pessoa');
+      outra.addEventListener('click', function () {
+        try { sessionStorage.setItem('ceu-outra', '1'); } catch (e) { /* segue */ }
+        window.location.reload();
+      });
+      box.appendChild(outra);
+    }
     caixa.textContent = '';
     caixa.appendChild(box);
     box.focus();
