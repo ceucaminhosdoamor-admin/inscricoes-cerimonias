@@ -170,6 +170,47 @@
     if (campoCeu.hidden) Array.prototype.forEach.call(campoCeu.querySelectorAll('input'), function (x) { x.checked = false; });
   });
 
+  /* ---------- lembrar a última inscrição neste aparelho ----------
+     Os dados ficam só no navegador da pessoa (localStorage), nunca saem do site.
+     Lembra nome, nascimento e celular. "Já consagrou" só volta preenchido quando foi
+     "Sim, no Céu" (isso não muda mais). Pernoite é decisão de cada mês: nunca é lembrado. */
+  var CHAVE = 'ceu-inscricao';
+  function lerLembranca() {
+    try { var x = JSON.parse(localStorage.getItem(CHAVE) || 'null'); return x && typeof x === 'object' ? x : null; } catch (e) { return null; }
+  }
+  function guardarLembranca(d) {
+    try {
+      var x = lerLembranca() || {};
+      ['nome', 'nascimento', 'celular'].forEach(function (k) { if (d[k]) x[k] = d[k]; });
+      if (d.acao === 'inscrever') x.noCeu = d.jaConsagrou === 'sim' && d.consagrouNoCeu === 'sim' ? 'sim' : (x.noCeu || '');
+      localStorage.setItem(CHAVE, JSON.stringify(x));
+    } catch (e) { /* navegador sem localStorage: segue sem lembrar */ }
+  }
+  function marcar(nome, v) { var r = form.querySelector('[name="' + nome + '"][value="' + v + '"]'); if (r) r.checked = true; }
+  (function preencher() {
+    var x = lerLembranca();
+    if (!x || !x.celular) return;
+    var campos = ['nome', 'nascimento', 'celular'].filter(function (k) { return x[k] && form.elements[k] && !form.elements[k].value; });
+    if (!campos.length) return;
+    campos.forEach(function (k) { form.elements[k].value = x[k]; });
+    if (x.noCeu === 'sim' && form.elements.jaConsagrou) { marcar('jaConsagrou', 'sim'); marcar('consagrouNoCeu', 'sim'); if (campoCeu) campoCeu.hidden = false; }
+    var nomeCurto = String(x.nome || '').split(/\s+/)[0];
+    var faixa = el('p', { 'class': 'lembrado', id: 'lembrado' });
+    faixa.appendChild(el('span', null, (nomeCurto ? 'Que bom te ver de novo, ' + nomeCurto + '! ' : 'Que bom te ver de novo! ') + 'Preenchemos com os dados da sua última inscrição neste aparelho. Confira antes de enviar.'));
+    var limpar = el('button', { type: 'button', 'class': 'limpar' }, 'Não é você? Limpar');
+    limpar.addEventListener('click', function () {
+      try { localStorage.removeItem(CHAVE); } catch (e) { /* nada */ }
+      form.reset();
+      if (campoCeu) campoCeu.hidden = true;
+      faixa.remove();
+      var primeiro = form.elements.nome || form.elements.celular;
+      if (primeiro) primeiro.focus();
+    });
+    faixa.appendChild(limpar);
+    var antes = form.querySelector('.campo');
+    if (antes) form.insertBefore(faixa, antes);
+  })();
+
   function valor(nome) { var x = form.querySelector('[name="' + nome + '"]:checked') || form.elements[nome]; return x ? String(x.value || '').trim() : ''; }
   function mostrarErro(msg) { var e = $('erro'); if (!e) return; e.hidden = !msg; e.textContent = msg || ''; }
 
@@ -209,7 +250,7 @@
       ? fetch(C.API, { method: 'POST', body: JSON.stringify(d) }).then(function (r) { return r.json(); })
       : new Promise(function (ok) { setTimeout(function () { ok(simular(d)); }, 600); });
     envio.then(function (res) {
-      if (res && res.ok) mostrarResultado(d, res); else { volta(); mostrarErro((res && res.msg) || 'Não foi possível enviar. Tente de novo.'); Array.prototype.forEach.call(botoes, function (b) { b.disabled = false; }); }
+      if (res && res.ok) { guardarLembranca(d); mostrarResultado(d, res); } else { volta(); mostrarErro((res && res.msg) || 'Não foi possível enviar. Tente de novo.'); Array.prototype.forEach.call(botoes, function (b) { b.disabled = false; }); }
     }).catch(function () {
       volta();
       mostrarErro('Sem conexão com o Céu agora. Confira sua internet e tente de novo.');
