@@ -46,3 +46,6 @@ const DriveApp = {
   getFileById(){ return { makeCopy(name, folder){ const f=mkFile(name); MOCK.files.push(f); folder.files.push(f); return f; } }; }
 };
 const ContentService = { MimeType:{JSON:'json'}, createTextOutput(s){ return { s, setMimeType(){ return this; } }; } };
+
+const Session = { getActiveUser(){ return { getEmail(){ return MOCK.usuario||''; } }; } };
+const HtmlService = { createHtmlOutput(h){ const o={ html:h, setTitle(){return o;}, addMetaTag(){return o;} }; return o; } };

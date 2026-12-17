@@ -135,6 +135,7 @@ function instalar() {
 function doGet(e) {
   var acao = e && e.parameter && e.parameter.acao;
   if (acao === 'status') return json_(status_());
+  if (acao === 'painel') return painel_();
   return json_({ ok: true, msg: 'Céu Caminhos do Amor' });
 }
 
@@ -153,6 +154,119 @@ function doPost(e) {
     log_('erro', String(err && err.message || err).slice(0, 300));
     return json_({ ok: false, msg: 'Algo deu errado do nosso lado. Tente de novo em alguns minutos ou fale com o Céu no privado.' });
   }
+}
+
+/* ============================ Painel da equipe ============================= */
+/*
+ * Página privada da equipe: ...exec?acao=painel
+ * Só abre para os e-mails de EMAILS_EQUIPE. Na implantação aberta ao público o Google não informa
+ * quem está vendo (e-mail vazio), então ali o painel NUNCA abre. Ele só funciona na segunda
+ * implantação, "Executar como: usuário que acessa" + "Qualquer pessoa com Conta do Google".
+ */
+
+function equipeAutorizada_(email) {
+  email = String(email || '').trim().toLowerCase();
+  if (!email) return false;
+  return String(config_().EMAILS_EQUIPE || '').toLowerCase().split(/[,;\s]+/).indexOf(email) >= 0;
+}
+
+function emailAtivo_() {
+  try { return Session.getActiveUser().getEmail(); } catch (e) { return ''; }
+}
+
+function painel_() {
+  var email = emailAtivo_();
+  var html;
+  if (!equipeAutorizada_(email)) {
+    html = paginaPainel_('Painel do Céu', '<p class="aviso">Esta página é só da equipe do Céu. Entre com a conta ceucaminhosdoamor@gmail.com e abra de novo.</p>');
+  } else {
+    try { html = paginaPainel_('Painel do Céu', corpoPainel_()); }
+    catch (err) {
+      log_('erro', 'painel: ' + String(err && err.message || err).slice(0, 250));
+      html = paginaPainel_('Painel do Céu', '<p class="aviso">Algo deu errado ao montar o painel. Tente de novo em instantes.</p>');
+    }
+  }
+  return HtmlService.createHtmlOutput(html).setTitle('Painel do Céu').addMetaTag('viewport', 'width=device-width, initial-scale=1');
+}
+
+function paginaPainel_(titulo, corpo) {
+  return '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>' + esc_(titulo) + '</title><style>' +
+    'body{margin:0;background:#14100c;color:#f1e6d3;font:16px/1.5 system-ui,sans-serif;padding:16px;max-width:880px;margin:0 auto}' +
+    'h1{font-size:22px;margin:8px 0 2px}h2{font-size:17px;margin:26px 0 8px;color:#e8b66a;border-bottom:1px solid #3a2f22;padding-bottom:4px}' +
+    '.sub{color:#b8a78c;margin:0 0 14px}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}' +
+    '.card{background:#201911;border:1px solid #3a2f22;border-radius:10px;padding:10px}.card b{display:block;font-size:26px;color:#e8b66a}' +
+    'table{width:100%;border-collapse:collapse;font-size:15px}td,th{text-align:left;padding:6px 4px;border-bottom:1px solid #2c2318;vertical-align:top}' +
+    'a.zap{display:inline-block;background:#1f7a4d;color:#fff;text-decoration:none;border-radius:14px;padding:2px 10px;font-size:13px;margin:1px 2px 1px 0}' +
+    '.aviso{background:#201911;border:1px solid #3a2f22;border-radius:10px;padding:14px}.vazio{color:#b8a78c}.nota{color:#b8a78c;font-size:13px;margin-top:24px}' +
+    '</style></head><body>' + corpo + '</body></html>';
+}
+
+function zapLink_(cel, rotulo) {
+  return cel ? '<a class="zap" target="_blank" rel="noopener" href="' + esc_(zap_(cel)) + '">' + esc_(rotulo || 'WhatsApp') + '</a>' : '';
+}
+
+function tabela_(cab, linhas, vazio) {
+  if (!linhas.length) return '<p class="vazio">' + esc_(vazio) + '</p>';
+  return '<table><tr>' + cab.map(function (h) { return '<th>' + esc_(h) + '</th>'; }).join('') + '</tr>' +
+    linhas.map(function (l) { return '<tr>' + l.map(function (x) { return '<td>' + x + '</td>'; }).join('') + '</tr>'; }).join('') + '</table>';
+}
+
+function corpoPainel_() {
+  var agora = agora_();
+  var c = proxima_(agora);
+  if (!c) return '<h1>Painel do Céu</h1><p class="aviso">Nenhuma cerimônia futura na agenda.</p>';
+  var cfg = config_();
+  var n = contagem_(c.id);
+  var todos = inscritosDe_(c.id);
+  var vem = todos.filter(function (p) { return p.resposta === 'Vou'; });
+  var espera = todos.filter(function (p) { return p.resposta === 'Aguardando'; });
+  var estado = agora < c.abreEm ? 'inscrições abrem ' + diaTexto_(c.abre)
+    : agora >= c.prazo ? 'inscrições e confirmações encerradas'
+    : agora >= c.confirmaDesde ? 'inscrições abertas · confirmação aberta até ' + diaTexto_(c.quinta) + ' às ' + cfg.HORA_PRAZO.replace(':00', 'h')
+    : 'inscrições abertas · confirmação abre ' + diaTexto_(c.segunda);
+  var h = '<h1>' + esc_(c.titulo) + '</h1><p class="sub">' + esc_(diaTexto_(c.data)) + ' · ' + esc_(estado) + '</p>';
+  var card = function (v, t) { return '<div class="card"><b>' + v + '</b>' + esc_(t) + '</div>'; };
+  h += '<div class="cards">' + card(n.inscritos, 'inscritos') + card(n.vou, 'vão') + card(n.aguardando, 'aguardando') + card(n.naoVou, 'não vão') +
+    card(n.pernoite + (n.talvez ? ' (+' + n.talvez + ' talvez)' : ''), 'pernoite') + card(n.fichaNova, 'ficha nova') + card(n.termo, 'menores (termo)') + '</div>';
+
+  var s = sugestoesCarona_(c);
+  h += '<h2>Caronas casadas (' + s.pares.length + ')</h2>';
+  h += tabela_(['Precisa', 'Leva', 'Por quê'], s.pares.map(function (x) {
+    return [esc_(x.precisa.nome) + '<br>' + esc_(x.precisa.cidade) + '<br>' + zapLink_(x.precisa.celular),
+            esc_(x.leva.nome) + '<br>' + esc_(x.leva.cidade) + '<br>' + zapLink_(x.leva.celular), esc_(x.motivo)];
+  }), 'Nenhuma sugestão ainda.');
+  h += '<h2>Ainda sem carona (' + s.semCarona.length + ')</h2>';
+  h += tabela_(['Nome', 'Sai de', 'Direção'], s.semCarona.map(function (p) {
+    return [esc_(p.nome) + '<br>' + zapLink_(p.celular), esc_(p.cidade), esc_(p.direcao || 'sem direção')];
+  }), 'Ninguém.');
+  h += '<h2>Oferecem carona (' + s.ofertas.length + ')</h2>';
+  h += tabela_(['Nome', 'Sai de', 'Lugares'], s.ofertas.map(function (o) {
+    return [esc_(o.nome) + '<br>' + zapLink_(o.celular), esc_(o.cidade), esc_(o.sobra + ' de ' + (o.lugares || 1) + ' livres')];
+  }), 'Ninguém ofereceu ainda.');
+
+  h += '<h2>Quem vai (' + vem.length + ')</h2>';
+  h += tabela_(['Nome', 'Idade', 'Observações'], vem.map(function (p) {
+    var o = [];
+    if (p.jaConsagrou === 'Não') o.push('primeira vez (pulseira)');
+    else if (p.noCeu === 'Não') o.push('ficha nova');
+    if (p.pernoite === 'Sim') o.push('pernoite');
+    if (p.pernoite === 'Talvez') o.push('pernoite: talvez');
+    if (p.idade < Number(cfg.IDADE_TERMO)) o.push('menor: levar o termo');
+    return [esc_(p.nome) + '<br>' + zapLink_(p.celular), esc_(p.idade), esc_(o.join(' · '))];
+  }), 'Ninguém confirmou ainda.');
+
+  h += '<h2>Pendências</h2>';
+  var semDir = {};
+  s.semCarona.concat(s.ofertas).forEach(function (p) { if (!p.direcao) semDir[p.cidade] = true; });
+  var pend = [];
+  if (espera.length) pend.push(['Aguardando confirmar (' + espera.length + ')', espera.map(function (p) { return esc_(p.nome) + ' ' + zapLink_(p.celular); }).join('<br>')]);
+  var menores = vem.filter(function (p) { return p.idade < Number(cfg.IDADE_TERMO); });
+  if (menores.length) pend.push(['Menores que vão: conferir o termo', menores.map(function (p) { return esc_(p.nome) + ' (' + esc_(p.idade) + ')'; }).join('<br>')]);
+  var cidades = Object.keys(semDir);
+  if (cidades.length) pend.push(['Cidades sem direção (preencher na aba Cidades)', cidades.map(esc_).join('<br>')]);
+  h += tabela_(['O quê', 'Quem'], pend, 'Tudo em dia. Nada pendente.');
+  h += '<p class="nota">Atualizado em ' + esc_(Utilities.formatDate(agora, TZ, 'dd/MM/yyyy HH:mm')) + '. Recarregue a página para ver os dados novos. Só a equipe vê esta página.</p>';
+  return h;
 }
 
 /* ============================== Regras de data ============================= */
@@ -615,6 +729,37 @@ function chaveCidade_(s) {
   return k;
 }
 
+/**
+ * Direção de cada cidade da região (Oeste de Santa Catarina), contada a partir do Céu, em Coronel Freitas.
+ * É um RASCUNHO para o Vítão revisar. O que estiver escrito na aba Cidades manda mais que esta tabela.
+ * A chave é a cidade sem acento e em minúsculas (ver chaveCidade_).
+ */
+var DIRECOES_REGIAO = {
+  'coronel freitas': 'Mesma cidade do Céu',
+  'chapeco': 'Via Chapecó',
+  'nova erechim': 'Via Chapecó',
+  'guatambu': 'Via Chapecó',
+  'planalto alegre': 'Via Chapecó',
+  'nova itaberaba': 'Via Chapecó',
+  'cordilheira alta': 'Via Chapecó',
+  'xaxim': 'Via Xaxim e Xanxerê',
+  'xanxere': 'Via Xaxim e Xanxerê',
+  'ipuacu': 'Via Xaxim e Xanxerê',
+  'seara': 'Via Seara e Concórdia',
+  'xavantina': 'Via Seara e Concórdia',
+  'ita': 'Via Seara e Concórdia',
+  'concordia': 'Via Seara e Concórdia',
+  'pinhalzinho': 'Via Pinhalzinho e Maravilha',
+  'saudades': 'Via Pinhalzinho e Maravilha',
+  'maravilha': 'Via Pinhalzinho e Maravilha',
+  'cunha pora': 'Via Pinhalzinho e Maravilha',
+  'sao carlos': 'Via Pinhalzinho e Maravilha',
+  'palmitos': 'Via Pinhalzinho e Maravilha',
+  'sao miguel do oeste': 'Via São Miguel do Oeste',
+  'itapiranga': 'Via São Miguel do Oeste',
+  'aguas de chapeco': 'Via Águas de Chapecó e Palmitos'
+};
+
 /** Guarda cada cidade nova na aba Cidades, para a equipe preencher a direção. */
 function registraCidade_(cidade) {
   var aba = aba_(ABAS.CIDADES);
@@ -622,11 +767,12 @@ function registraCidade_(cidade) {
   var k = chaveCidade_(cidade);
   if (!k) return;
   var existe = ler_(aba).some(function (r) { return chaveCidade_(r[0]) === k; });
-  if (!existe) aba.appendRow([seguro_(cidade), '', '']);
+  if (!existe) aba.appendRow([seguro_(cidade), DIRECOES_REGIAO[k] || '', DIRECOES_REGIAO[k] ? 'Preenchido pelo sistema (rascunho: confira)' : '']);
 }
 
 function direcoes_() {
   var m = {};
+  Object.keys(DIRECOES_REGIAO).forEach(function (k) { m[k] = DIRECOES_REGIAO[k]; });
   var aba = aba_(ABAS.CIDADES);
   if (aba) ler_(aba).forEach(function (r) {
     var d = limpaTexto_(r[1], 60);

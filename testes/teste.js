@@ -239,6 +239,28 @@ cr = aba('Caronas').rows.map(l => l.join(' | ')).join('\n');
 t('carona: mesma cidade vem antes da direção', /Saulo Mesma Cidade .*Rita Leva Chapeco .*mesma cidade/.test(cr) && /Ainda sem carona \(1\)/.test(cr) && /Pedro Direcao Primeiro/.test(cr), cr);
 t('carona: chave da cidade', ctx.chaveCidade_("São Miguel d'Oeste/SC") === 'sao miguel d oeste' && ctx.chaveCidade_('Chapecó (SC)') === 'chapeco', ctx.chaveCidade_('Chapecó (SC)'));
 
+// ---------- painel da equipe ----------
+M.usuario = '';
+let ph = ctx.painel_().html;
+t('painel: anônimo não vê nada', /só da equipe/.test(ph) && !/Rita Leva/.test(ph), ph.slice(0, 80));
+M.usuario = 'estranho@gmail.com';
+ph = ctx.painel_().html;
+t('painel: outro e-mail não vê nada', /só da equipe/.test(ph) && !/Rita Leva/.test(ph));
+M.usuario = 'CeuCaminhosDoAmor@gmail.com';
+ph = ctx.painel_().html;
+t('painel: equipe vê a cerimônia e as caronas', /Rita Leva Chapeco/.test(ph) && /Caronas casadas/.test(ph) && /wa\.me\/5549991120002/.test(ph), ph.slice(0, 200));
+t('painel: sem script injetado', !/<script/.test(ctx.corpoPainel_()));
+t('painel: doGet entrega o painel', ctx.doGet({ parameter: { acao: 'painel' } }).html !== undefined);
+t('painel: doGet sem ação continua simples', JSON.parse(ctx.doGet({ parameter: {} }).s).ok === true);
+M.usuario = '';
+// direção das cidades da região vem pronta
+ctx.registraCidade_('Seara - SC');
+const lseara = aba('Cidades').rows.filter(l => /seara/i.test(l[0]))[0];
+t('cidade da região já entra com direção', lseara && /Seara e Concórdia/.test(lseara[1]), lseara);
+ctx.registraCidade_('Cidade Inventada');
+t('cidade fora da tabela entra sem direção', aba('Cidades').rows.filter(l => /inventada/i.test(l[0]))[0][1] === '');
+t('direções: tabela pronta + planilha manda', ctx.direcoes_()['chapeco'] === 'Sul' && ctx.direcoes_()['pinhalzinho'] === 'Via Pinhalzinho e Maravilha', ctx.direcoes_()['chapeco']);
+
 // ---------- robustez ----------
 t('json inválido', JSON.parse(ctx.doPost({ postData: { contents: '{x' } }).s).ok === false);
 t('ação desconhecida', post({ acao: 'apagar' }).ok === false);
