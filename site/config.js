@@ -8,7 +8,7 @@ window.CEU = {
 
   // Valor de troca. Use o mesmo que está na aba Config da planilha.
   // Canal do YouTube do Céu (a seção "Conheça a nossa história" só aparece se isto estiver preenchido).
-  YOUTUBE: '',
+  YOUTUBE: 'https://www.youtube.com/@C%C3%A9uCaminhosdoAmor',
 
   VALOR: 'R$ 150,00',
 
