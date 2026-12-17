@@ -103,15 +103,17 @@ function instalar() {
   ss.getSheetByName(ABAS.IRMAOS).getRange('A:A').setNumberFormat('@');
   ss.getSheetByName(ABAS.IRMAOS).getRange('C:C').setNumberFormat('@');
   ss.getSheetByName(ABAS.AGENDA).getRange('A:D').setNumberFormat('@');
+  ss.getSheetByName(ABAS.INSCRICOES).getRange('B:B').setNumberFormat('@');
+  ss.getSheetByName(ABAS.CONFIG).getRange('B:B').setNumberFormat('@');
 
   var cfg = ss.getSheetByName(ABAS.CONFIG);
-  var chaves = ler_(cfg).map(function (r) { return String(r[0]); });
+  var chaves = ler_(cfg).map(function (r) { return textoCelula_(r[0]); });
   CONFIG_PADRAO.forEach(function (linha) {
     if (chaves.indexOf(linha[0]) === -1) cfg.appendRow(linha);
   });
 
   var ag = ss.getSheetByName(ABAS.AGENDA);
-  var ids = ler_(ag).map(function (r) { return String(r[0]); });
+  var ids = ler_(ag).map(function (r) { return idCelula_(r[0]); });
   AGENDA_2027.forEach(function (l) {
     if (ids.indexOf(l[0]) === -1) ag.appendRow([l[0], l[1], l[2], l[3], '', '']);
   });
@@ -168,7 +170,7 @@ function somaDias_(diaIso, n) {
 }
 
 function normalizaDia_(v) {
-  if (v instanceof Date) return diaIso_(v);
+  if (ehData_(v)) return diaIso_(v);
   var s = String(v || '').trim();
   var m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
   if (m) return s;
@@ -196,7 +198,7 @@ function agenda_() {
   linhas.forEach(function (r, i) {
     var data = normalizaDia_(r[1]);
     if (!data || !r[0]) return;
-    lista.push({ linha: i + 2, id: String(r[0]), data: data, titulo: String(r[2]), abre: normalizaDia_(r[3]), aviso: String(r[4] || ''), lista: String(r[5] || '') });
+    lista.push({ linha: i + 2, id: idCelula_(r[0]), data: data, titulo: String(r[2]), abre: normalizaDia_(r[3]), aviso: String(r[4] || ''), lista: String(r[5] || '') });
   });
   lista.sort(function (a, b) { return a.data < b.data ? -1 : 1; });
   lista.forEach(function (c, i) {
@@ -361,7 +363,7 @@ function inscrever_(dados) {
     var linhas = ler_(aba);
     var existente = -1;
     for (var i = 0; i < linhas.length; i++) {
-      if (String(linhas[i][1]) === c.id && soDigitos_(linhas[i][5]) === celular) { existente = i; break; }
+      if (idCelula_(linhas[i][1]) === c.id && soDigitos_(linhas[i][5]) === celular) { existente = i; break; }
     }
     var resposta = naSemana ? 'Vou' : 'Aguardando';
     var respondido = naSemana ? carimbo : '';
@@ -430,7 +432,7 @@ function confirmar_(dados) {
     var linhas = ler_(aba);
     for (var i = 0; i < linhas.length; i++) {
       var l = linhas[i];
-      if (String(l[1]) === c.id && soDigitos_(l[5]) === celular && normalizaDia_(l[3]) === nasc) {
+      if (idCelula_(l[1]) === c.id && soDigitos_(l[5]) === celular && normalizaDia_(l[3]) === nasc) {
         aba.getRange(i + 2, 10, 1, 3).setValues([[resposta, carimbo, carimbo]]);
         var msg = resposta === 'Vou'
           ? 'Presença confirmada. Te esperamos ' + diaTexto_(c.data) + ', às ' + config_().HORA_INICIO.replace(':00', 'h') + '.'
@@ -508,7 +510,7 @@ function enviarAvisoAgora() {
 /* ============================== Lista do dia ============================== */
 
 function inscritosDe_(id) {
-  return ler_(aba_(ABAS.INSCRICOES)).filter(function (l) { return String(l[1]) === id; }).map(function (l) {
+  return ler_(aba_(ABAS.INSCRICOES)).filter(function (l) { return idCelula_(l[1]) === id; }).map(function (l) {
     return { nome: String(l[2]).replace(/^'/, ''), idade: Number(l[4]), celular: soDigitos_(l[5]), jaConsagrou: l[6], noCeu: l[7], pernoite: l[8], resposta: l[9] || 'Aguardando', inscritoEm: String(l[0]), carona: String(l[12] || ''), cidade: String(l[13] || '').replace(/^'/, ''), lugares: Number(l[14] || 0), autoriza: l[15] === 'Sim' };
   });
 }
@@ -814,6 +816,22 @@ function criarAba_(ss, nome, cab) {
   return a;
 }
 
+/** O Google Planilhas converte textos como "16:00" e "2027-02" em hora/data sozinho. Aqui voltamos ao texto original. */
+function ehData_(v) { return Object.prototype.toString.call(v) === '[object Date]'; }
+
+function textoCelula_(v) {
+  if (ehData_(v)) {
+    return v.getFullYear() < 1950 ? Utilities.formatDate(v, TZ, 'HH:mm') : Utilities.formatDate(v, TZ, 'yyyy-MM-dd');
+  }
+  return String(v == null ? '' : v);
+}
+
+/** Id da cerimônia (ex.: 2027-02), mesmo que a planilha tenha virado data. */
+function idCelula_(v) {
+  if (ehData_(v)) return Utilities.formatDate(v, TZ, 'yyyy-MM');
+  return String(v == null ? '' : v).trim();
+}
+
 function ler_(aba) {
   var n = aba.getLastRow();
   if (n < 2) return [];
@@ -826,7 +844,7 @@ function config_() {
   var o = {};
   CONFIG_PADRAO.forEach(function (l) { o[l[0]] = l[1]; });
   var aba = aba_(ABAS.CONFIG);
-  if (aba) ler_(aba).forEach(function (r) { if (r[0]) o[String(r[0])] = String(r[1]); });
+  if (aba) ler_(aba).forEach(function (r) { if (r[0]) o[textoCelula_(r[0])] = textoCelula_(r[1]); });
   _cfg = o;
   return o;
 }

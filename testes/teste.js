@@ -143,6 +143,31 @@ st = JSON.parse(ctx.doGet({ parameter: { acao: 'status' } }).s);
 t('próxima vira março', st.proxima.id === '2027-03' && st.proxima.inscricoesAbertas, st.proxima);
 
 
+
+// ---------- Google Planilhas converte "16:00" e "2027-02" em hora/data (visto na planilha real) ----------
+quando('2027-01-15T10:00:00-03:00');
+{
+  const cfg = aba('Config'), ag = aba('Agenda'), insc = aba('Inscrições');
+  const linhaCfg = k => cfg.rows.find(l => l[0] === k);
+  const salvos = { HORA_INICIO: linhaCfg('HORA_INICIO')[1], HORA_PRAZO: linhaCfg('HORA_PRAZO')[1], id: ag.rows[1][0], insc: insc.rows.map(l => l.slice()) };
+  linhaCfg('HORA_INICIO')[1] = new Date('1899-12-30T19:00:00Z'); // 16:00 no fuso do script
+  linhaCfg('HORA_PRAZO')[1] = new Date('1899-12-30T23:00:00Z'); // 20:00
+  ag.rows[1][0] = new Date('2027-02-01T03:00:00Z');             // "2027-02" virou data
+  insc.rows.forEach((l, i) => { if (i > 0 && l[1] === '2027-02') l[1] = new Date('2027-02-01T03:00:00Z'); });
+  ctx._cfg = null;
+  const s2 = JSON.parse(ctx.doGet({ parameter: { acao: 'status' } }).s);
+  t('planilha real: início continua 16:00', s2.inicio === '16:00', s2.inicio);
+  t('planilha real: prazo diz 20h', /às 20h$/.test(s2.proxima.prazoTexto), s2.proxima.prazoTexto);
+  t('planilha real: id volta a 2027-02', s2.proxima.id === '2027-02', s2.proxima.id);
+  t('planilha real: inscrições da cerimônia ainda são achadas', ctx.contagem_('2027-02').inscritos >= 3, ctx.contagem_('2027-02'));
+  M.cache = {};
+  const rr = post({ ...base, nome: 'Teresa Cristina Alves', celular: '49991130001', pernoite: 'sim' });
+  t('planilha real: inscrição funciona', rr.ok && /às 16h/.test(rr.msg), rr);
+  // volta ao normal para não afetar os testes seguintes
+  linhaCfg('HORA_INICIO')[1] = salvos.HORA_INICIO; linhaCfg('HORA_PRAZO')[1] = salvos.HORA_PRAZO; ag.rows[1][0] = salvos.id; ctx._cfg = null;
+  insc.rows.forEach(l => { if (Object.prototype.toString.call(l[1]) === '[object Date]') l[1] = '2027-02'; });
+}
+
 // ---------- caronas (abril: Força da Águia, 03/04/2027) ----------
 quando('2027-03-10T10:00:00-03:00');
 const cb = { ...base, jaConsagrou: 'sim', consagrouNoCeu: 'sim', pernoite: 'nao' };
