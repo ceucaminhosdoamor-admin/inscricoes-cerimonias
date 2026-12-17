@@ -7,6 +7,9 @@ window.CEU = {
   COMUNIDADE: 'https://chat.whatsapp.com/DWF8UlRUFAPG60qy7mI3gd',
 
   // Valor de troca. Use o mesmo que está na aba Config da planilha.
+  // Canal do YouTube do Céu (a seção "Conheça a nossa história" só aparece se isto estiver preenchido).
+  YOUTUBE: '',
+
   VALOR: 'R$ 150,00',
 
   ENDERECO: 'Rua Amazonas, s/nº, Coronel Freitas, SC',

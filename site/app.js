@@ -44,6 +44,8 @@
   if ($('mapa')) { $('mapa').textContent = C.ENDERECO || ''; $('mapa').href = C.MAPA || '#'; $('mapa').target = '_blank'; $('mapa').rel = 'noopener'; }
   var com = $('comunidade');
   if (com) { if (C.COMUNIDADE) { com.href = C.COMUNIDADE; com.target = '_blank'; com.rel = 'noopener'; } else { com.hidden = true; } }
+  var yt = $('youtube'), hist = $('historia');
+  if (yt && hist && C.YOUTUBE) { yt.href = C.YOUTUBE; yt.target = '_blank'; yt.rel = 'noopener'; hist.hidden = false; }
   var cont = $('contatos');
   if (cont && C.CONTATOS) {
     var t = el('li', null, 'Dúvidas no privado:'); cont.appendChild(t);
