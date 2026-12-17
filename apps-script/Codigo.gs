@@ -56,7 +56,7 @@ var CONFIG_PADRAO = [
 
 // Datas de 2027: primeiro sábado de cada mês, fevereiro a dezembro.
 var AGENDA_2027 = [
-  ['2027-02', '2027-02-06', 'Abertura de Portais', '2027-01-11'],
+  ['2027-02', '2027-02-06', 'Abertura de Portais', '2026-12-16'],
   ['2027-03', '2027-03-06', 'Águas de Março', ''],
   ['2027-04', '2027-04-03', 'Força da Águia', ''],
   ['2027-05', '2027-05-01', 'Flores de Pachamama', ''],
@@ -209,7 +209,7 @@ function painel_(k) {
     log_('painel', 'acesso negado');
     html = paginaPainel_('Painel do Céu', '<p class="aviso">Esta página é só da equipe do Céu. Peça o link completo para quem cuida do sistema.</p>');
   } else {
-    try { html = paginaPainel_('Painel do Céu', corpoPainel_()); }
+    try { var pg = corpoPainel_(); html = paginaPainel_('Painel do Céu', pg.corpo, pg.script); }
     catch (err) {
       log_('erro', 'painel: ' + String(err && err.message || err).slice(0, 250));
       html = paginaPainel_('Painel do Céu', '<p class="aviso">Algo deu errado ao montar o painel. Tente de novo em instantes.</p>');
@@ -220,105 +220,159 @@ function painel_(k) {
 
 var LOGO_PAINEL = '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';
 
-function paginaPainel_(titulo, corpo) {
-  var css =
-    ':root{--bg:#120e0a;--bg2:#1b1510;--linha:#33291d;--ouro:#e8b66a;--ouro2:#f6d59a;--texto:#f3e9d8;--mudo:#a99a82;--verde:#2f9e6a;--vermelho:#d9694f}' +
-    '*{box-sizing:border-box}body{margin:0;background:radial-gradient(1200px 500px at 50% -120px,#2a1d10 0,var(--bg) 70%) fixed;color:var(--texto);font:16px/1.55 Jost,system-ui,-apple-system,Segoe UI,sans-serif;padding:0 16px 48px}' +
-    '.wrap{max-width:920px;margin:0 auto}' +
-    '.topo{text-align:center;padding:34px 0 18px}.logo{width:84px;height:auto;display:block;margin:0 auto}' +
-    '.marca{font:700 13px/1 Cinzel,Georgia,serif;letter-spacing:.32em;text-transform:uppercase;color:var(--mudo);margin:10px 0 18px}' +
-    'h1{font:700 clamp(26px,6vw,40px)/1.15 Cinzel,Georgia,serif;margin:0;color:var(--ouro2)}' +
-    '.data{margin:8px 0 12px;color:var(--texto);font-size:18px}' +
-    '.pilula{display:inline-block;background:#2b2116;border:1px solid var(--linha);color:var(--ouro);border-radius:999px;padding:5px 14px;font-size:14px}' +
-    '.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:22px 0 4px}' +
-    '.card{background:linear-gradient(180deg,var(--bg2),#16110c);border:1px solid var(--linha);border-radius:14px;padding:14px 12px;text-align:center}' +
-    '.card b{display:block;font:700 34px/1.1 Cinzel,Georgia,serif;color:var(--ouro)}.card span{display:block;margin-top:4px;color:var(--mudo);font-size:13px;letter-spacing:.04em;text-transform:uppercase}' +
-    '.card.destaque{border-color:#5a4524;box-shadow:0 0 0 1px #5a452433 inset}.card.destaque b{color:var(--verde)}' +
-    'section{background:var(--bg2);border:1px solid var(--linha);border-radius:16px;padding:16px 16px 8px;margin-top:18px}' +
-    'h2{font:700 15px/1.2 Cinzel,Georgia,serif;letter-spacing:.08em;text-transform:uppercase;margin:0 0 12px;color:var(--ouro);display:flex;align-items:center;gap:8px}' +
-    'h2 i{font-style:normal;background:#2b2116;border:1px solid var(--linha);border-radius:999px;padding:1px 10px;font:600 13px Jost,sans-serif;color:var(--texto)}' +
-    'table{width:100%;border-collapse:collapse;font-size:15px}th{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mudo);font-weight:600}' +
-    'td,th{text-align:left;padding:10px 8px;border-top:1px solid var(--linha);vertical-align:top}th{border-top:0;padding-top:0}tr:nth-child(even) td{background:#ffffff05}' +
-    'td small{color:var(--mudo)}a.zap{display:inline-block;margin-top:5px;background:var(--verde);color:#fff;text-decoration:none;border-radius:999px;padding:4px 14px;font-size:13px;font-weight:600}a.zap:active{opacity:.8}' +
-    '.etiqueta{display:inline-block;background:#2b2116;border:1px solid var(--linha);color:var(--ouro2);border-radius:8px;padding:1px 8px;font-size:12px;margin:2px 4px 2px 0}' +
-    '.vazio{color:var(--mudo);margin:4px 0 14px}.aviso{background:var(--bg2);border:1px solid var(--linha);border-radius:14px;padding:18px;margin-top:30px;text-align:center}' +
-    '.nota{color:var(--mudo);font-size:13px;margin:26px 0 0;text-align:center}' +
-    '@media(max-width:560px){body{padding:0 10px 40px}section{padding:14px 12px 6px}td,th{padding:9px 5px}table{font-size:14px}}';
+var CSS_PAINEL =
+  ':root{--bg:#120e0a;--bg2:#1b1510;--linha:#33291d;--ouro:#e8b66a;--ouro2:#f6d59a;--texto:#f3e9d8;--mudo:#a99a82;--verde:#2f9e6a}' +
+  '*{box-sizing:border-box}html{background:#120e0a}body{min-height:100vh;margin:0;background:radial-gradient(1200px 500px at 50% -120px,#2a1d10 0,var(--bg) 70%) fixed;color:var(--texto);font:16px/1.55 Jost,system-ui,-apple-system,Segoe UI,sans-serif;padding:0 16px 56px}' +
+  '.wrap{max-width:920px;margin:0 auto}.topo{text-align:center;padding:22px 0 10px}.logo{width:64px;height:auto;display:block;margin:0 auto}' +
+  '.marca{font:700 12px/1 Cinzel,Georgia,serif;letter-spacing:.3em;text-transform:uppercase;color:var(--mudo);margin:8px 0 12px}' +
+  'h1{font:700 clamp(24px,6vw,36px)/1.15 Cinzel,Georgia,serif;margin:0;color:var(--ouro2)}.data{margin:6px 0 10px;font-size:17px}' +
+  '.pilula{display:inline-block;background:#2b2116;border:1px solid var(--linha);color:var(--ouro);border-radius:999px;padding:4px 14px;font-size:14px}' +
+  '.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:18px 0}' +
+  '.card{background:linear-gradient(180deg,var(--bg2),#16110c);border:1px solid var(--linha);border-radius:14px;padding:12px;text-align:center}' +
+  '.card b{display:block;font:700 32px/1.1 Cinzel,Georgia,serif;color:var(--ouro)}.card span{display:block;margin-top:3px;color:var(--mudo);font-size:12px;letter-spacing:.05em;text-transform:uppercase}' +
+  '.card.grande{border-color:#5a4524}.card.grande b{color:#4fd08e;font-size:40px}' +
+  '.abas{display:flex;gap:6px;background:var(--bg2);border:1px solid var(--linha);border-radius:14px;padding:5px;position:sticky;top:8px;z-index:5}' +
+  '.abas button{flex:1;border:0;background:transparent;color:var(--mudo);font:600 15px Jost,sans-serif;padding:10px 6px;border-radius:10px;cursor:pointer}' +
+  '.abas button.on{background:#2f2417;color:var(--ouro2)}.abas i{font-style:normal;background:#3a2c1a;border-radius:999px;padding:0 8px;margin-left:4px;font-size:12px}' +
+  '.painel{display:none;margin-top:16px}.painel.on{display:block}.acoes{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}' +
+  '.btn{display:inline-flex;align-items:center;gap:8px;border:1px solid #5a4524;background:#2b2116;color:var(--ouro2);border-radius:12px;padding:10px 16px;font:600 15px Jost,sans-serif;text-decoration:none;cursor:pointer}.btn.forte{background:var(--ouro);color:#2a1a07;border-color:var(--ouro)}' +
+  '.dica{color:var(--mudo);font-size:14px;margin:0 0 14px}table{width:100%;border-collapse:collapse;font-size:15px}th{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--mudo);text-align:left;padding:0 8px 8px}' +
+  'td{padding:10px 8px;border-top:1px solid var(--linha);vertical-align:middle}tr:nth-child(even) td{background:#ffffff05}td small{color:var(--mudo)}' +
+  '.cx{width:22px;height:22px;border:2px solid #6b5a3e;border-radius:6px;display:inline-block}' +
+  '.tag{display:inline-block;border-radius:8px;padding:1px 8px;font-size:12px;margin:1px 3px 1px 0;border:1px solid var(--linha);background:#2b2116;color:var(--ouro2)}' +
+  '.tag.p{background:#33210f;border-color:#6b4a1c;color:#f4c27a}.tag.m{background:#3a1b16;border-color:#7a3426;color:#f0a090}.tag.n{background:#16301f;border-color:#2c6a45;color:#8fe0b4}' +
+  'a.zap{display:inline-block;background:var(--verde);color:#fff;text-decoration:none;border-radius:999px;padding:3px 12px;font-size:13px;font-weight:600;white-space:nowrap}' +
+  '.carro{background:var(--bg2);border:1px solid var(--linha);border-radius:16px;margin-bottom:12px;overflow:hidden}.carro .cab{display:flex;gap:12px;align-items:center;padding:14px 14px 10px}' +
+  '.ico{font-size:26px}.cab h3{margin:0;font-size:17px}.cab small{color:var(--mudo)}.cab .lug{margin-left:auto;text-align:right}.vagas{display:flex;gap:4px;justify-content:flex-end;margin-bottom:2px}' +
+  '.v{width:14px;height:14px;border-radius:4px;background:var(--verde)}.v.vz{background:#3a3226}.carro .pas{border-top:1px solid var(--linha);padding:10px 14px;display:flex;align-items:center;gap:10px}.pas .n{flex:1}.pas.mot{background:#ffffff06}' +
+  '.sec{font:700 13px Cinzel,Georgia,serif;letter-spacing:.1em;text-transform:uppercase;color:var(--ouro);margin:22px 0 10px}.box{background:var(--bg2);border:1px solid var(--linha);border-radius:16px;padding:6px 14px}' +
+  '.pend{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--linha)}.pend:first-child{border-top:0}.pend b{flex:1;font-weight:600}.pend small{color:var(--mudo);font-weight:400}' +
+  '.vazio{color:var(--mudo);margin:4px 0 14px}.aviso{background:var(--bg2);border:1px solid var(--linha);border-radius:14px;padding:18px;margin-top:30px;text-align:center}.nota{color:var(--mudo);font-size:13px;text-align:center;margin-top:24px}' +
+  '.so-impressao{display:none}' +
+  '@media(max-width:560px){body{padding:0 10px 40px}.oculta{display:none}table{font-size:14px}}' +
+  '@media print{@page{size:A4;margin:14mm}html,body{background:#fff!important;color:#000!important}body{padding:0}.logo,.marca,.cards,.abas,.acoes,.dica,.nota,.pilula,.zapcol,a.zap,#caronas,#pend{display:none!important}' +
+  '#lista{display:block!important}.so-impressao{display:block!important;margin-bottom:8px}h1{color:#000;font-size:20px}.data{color:#000;margin:2px 0 8px;font-size:14px}th,td{color:#000!important;border-color:#999!important;background:none!important;font-size:12px}' +
+  '.tag{border-color:#999;background:none;color:#000}.cx{border-color:#000}td small{color:#333}.topo{display:none!important}}';
+
+function paginaPainel_(titulo, corpo, script) {
   return '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><title>' + esc_(titulo) + '</title>' +
     '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Jost:wght@400;600&display=swap">' +
-    '<style>' + css + '</style></head><body><div class="wrap">' + corpo + '</div></body></html>';
+    '<style>' + CSS_PAINEL + '</style></head><body><div class="wrap">' + corpo + '</div>' + (script ? '<script>' + script + '</script>' : '') + '</body></html>';
 }
 
 function zapLink_(cel, rotulo) {
   return cel ? '<a class="zap" target="_blank" rel="noopener noreferrer" href="' + esc_(zap_(cel)) + '">' + esc_(rotulo || 'WhatsApp') + '</a>' : '';
 }
 
-function tabela_(cab, linhas, vazio) {
-  if (!linhas.length) return '<p class="vazio">' + esc_(vazio) + '</p>';
-  return '<table><tr>' + cab.map(function (h) { return '<th>' + esc_(h) + '</th>'; }).join('') + '</tr>' +
-    linhas.map(function (l) { return '<tr>' + l.map(function (x) { return '<td>' + x + '</td>'; }).join('') + '</tr>'; }).join('') + '</table>';
+function tag_(txt, tipo) { return '<span class="tag ' + (tipo || '') + '">' + esc_(txt) + '</span>'; }
+
+/** Só quem confirmou, em ordem alfabética, com tudo que a equipe usa no dia. */
+function confirmados_(c) {
+  var cfg = config_();
+  return inscritosDe_(c.id).filter(function (p) { return p.resposta === 'Vou'; }).map(function (p) {
+    p.primeiraVez = p.jaConsagrou === 'Não';
+    p.fichaNova = p.primeiraVez || p.noCeu === 'Não';
+    p.menor = p.idade < Number(cfg.IDADE_TERMO);
+    return p;
+  }).sort(function (a, b) { return a.nome.toLowerCase() < b.nome.toLowerCase() ? -1 : 1; });
+}
+
+/** Planilha dos confirmados (CSV com ; e BOM: o Excel brasileiro abre direto). Leva o celular. */
+function csvConfirmados_(lista) {
+  var q = function (v) { v = seguro_(String(v == null ? '' : v)); return '"' + v.replace(/"/g, '""') + '"'; };
+  var linhas = [['Chegou', 'Nome', 'Idade', 'Celular', 'Cidade', 'Primeira vez', 'Ficha nova', 'Dorme no Céu', 'Menor (termo)', 'Carona'].map(q).join(';')];
+  lista.forEach(function (p) {
+    linhas.push(['', p.nome, p.idade, p.celular ? celularTexto_(p.celular) : '', p.cidade, p.primeiraVez ? 'Sim' : '', p.fichaNova ? 'Sim' : '', p.pernoite === 'Sim' ? 'Sim' : (p.pernoite === 'Talvez' ? 'Talvez' : ''), p.menor ? 'Sim' : '', p.carona].map(q).join(';'));
+  });
+  return '\uFEFF' + linhas.join('\r\n');
+}
+
+/** Agrupa por carro: cada oferta com as pessoas que a sugestão colocou nele. */
+function carrosDe_(s) {
+  return s.ofertas.map(function (o) {
+    var gente = s.pares.filter(function (x) { return x.leva.celular === o.celular; });
+    return { motorista: o, lugares: o.lugares || 1, passageiros: gente.map(function (x) { return { p: x.precisa, motivo: x.motivo }; }) };
+  });
 }
 
 function corpoPainel_() {
   var agora = agora_();
   var c = proxima_(agora);
-  if (!c) return '<h1>Painel do Céu</h1><p class="aviso">Nenhuma cerimônia futura na agenda.</p>';
+  if (!c) return { corpo: '<h1>Painel do Céu</h1><p class="aviso">Nenhuma cerimônia futura na agenda.</p>', script: '' };
   var cfg = config_();
   var n = contagem_(c.id);
-  var todos = inscritosDe_(c.id);
-  var vem = todos.filter(function (p) { return p.resposta === 'Vou'; });
-  var espera = todos.filter(function (p) { return p.resposta === 'Aguardando'; });
-  var estado = agora < c.abreEm ? 'inscrições abrem ' + diaTexto_(c.abre)
-    : agora >= c.prazo ? 'inscrições e confirmações encerradas'
-    : agora >= c.confirmaDesde ? 'inscrições abertas · confirmação aberta até ' + diaTexto_(c.quinta) + ' às ' + cfg.HORA_PRAZO.replace(':00', 'h')
-    : 'inscrições abertas · confirmação abre ' + diaTexto_(c.segunda);
-  var h = '<div class="topo"><img class="logo" alt="Céu Caminhos do Amor" src="data:image/png;base64,'+LOGO_PAINEL+'"><div class="marca">Céu Caminhos do Amor · Painel</div><h1>' + esc_(c.titulo) + '</h1><div class="data">' + esc_(diaTexto_(c.data)) + '</div><span class="pilula">' + esc_(estado) + '</span></div>';
-  var card = function (v, t, d) { return '<div class="card' + (d ? ' destaque' : '') + '"><b>' + v + '</b><span>' + esc_(t) + '</span></div>'; };
-  h += '<div class="cards">' + card(n.inscritos, 'inscritos') + card(n.vou, 'vão', true) + card(n.aguardando, 'aguardando') + card(n.naoVou, 'não vão') +
-    card(n.pernoite + (n.talvez ? ' (+' + n.talvez + ')' : ''), 'pernoite') + card(n.fichaNova, 'ficha nova') + card(n.termo, 'menores (termo)') + '</div>';
+  var lista = confirmados_(c);
+  var espera = inscritosDe_(c.id).filter(function (p) { return p.resposta === 'Aguardando'; });
+  var estado = agora < c.abreEm ? 'Inscrições abrem ' + diaTexto_(c.abre)
+    : agora >= c.prazo ? 'Inscrições e confirmações encerradas'
+    : agora >= c.confirmaDesde ? 'Confirmação aberta até ' + diaTexto_(c.quinta) + ' às ' + cfg.HORA_PRAZO.replace(':00', 'h')
+    : 'Inscrições abertas · confirmação abre ' + diaTexto_(c.segunda);
+  var h = '<div class="topo"><img class="logo" alt="Céu Caminhos do Amor" src="data:image/png;base64,' + LOGO_PAINEL + '"><div class="marca">Céu Caminhos do Amor · Painel</div><h1>' + esc_(c.titulo) + '</h1><div class="data">' + esc_(diaTexto_(c.data)) + ' · ' + esc_(cfg.HORA_INICIO.replace(':00', 'h')) + '</div><span class="pilula">' + esc_(estado) + '</span></div>';
+  var card = function (v, t, g) { return '<div class="card' + (g ? ' grande' : '') + '"><b>' + v + '</b><span>' + esc_(t) + '</span></div>'; };
+  h += '<div class="cards">' + card(n.inscritos, 'Inscritos') + card(n.vou, 'Confirmados', true) + card(n.aguardando, 'Aguardando resposta') +
+    card(n.pernoite + (n.talvez ? ' (+' + n.talvez + ')' : ''), 'Dormem no Céu') + card(n.pulseira, 'Primeira vez') + card(n.termo, 'Menores (termo)') + '</div>';
 
   var s = sugestoesCarona_(c);
-  h += '<section><h2>Caronas casadas <i>' + s.pares.length + '</i></h2>';
-  h += tabela_(['Precisa', 'Leva', 'Por quê'], s.pares.map(function (x) {
-    return [esc_(x.precisa.nome) + '<br>' + esc_(x.precisa.cidade) + '<br>' + zapLink_(x.precisa.celular),
-            esc_(x.leva.nome) + '<br>' + esc_(x.leva.cidade) + '<br>' + zapLink_(x.leva.celular), esc_(x.motivo)];
-  }), 'Nenhuma sugestão ainda.');
-  h += '</section>';
-  h += '<section><h2>Ainda sem carona <i>' + s.semCarona.length + '</i></h2>';
-  h += tabela_(['Nome', 'Sai de', 'Direção'], s.semCarona.map(function (p) {
-    return [esc_(p.nome) + '<br>' + zapLink_(p.celular), esc_(p.cidade), esc_(p.direcao || 'sem direção')];
-  }), 'Ninguém.');
-  h += '</section>';
-  h += '<section><h2>Oferecem carona <i>' + s.ofertas.length + '</i></h2>';
-  h += tabela_(['Nome', 'Sai de', 'Lugares'], s.ofertas.map(function (o) {
-    return [esc_(o.nome) + '<br>' + zapLink_(o.celular), esc_(o.cidade), esc_(o.sobra + ' de ' + (o.lugares || 1) + ' livres')];
-  }), 'Ninguém ofereceu ainda.');
-  h += '</section>';
-
-  h += '<section><h2>Quem vai <i>' + vem.length + '</i></h2>';
-  h += tabela_(['Nome', 'Idade', 'Observações'], vem.map(function (p) {
-    var o = [];
-    if (p.jaConsagrou === 'Não') o.push('primeira vez (pulseira)');
-    else if (p.noCeu === 'Não') o.push('ficha nova');
-    if (p.pernoite === 'Sim') o.push('pernoite');
-    if (p.pernoite === 'Talvez') o.push('pernoite: talvez');
-    if (p.idade < Number(cfg.IDADE_TERMO)) o.push('menor: levar o termo');
-    return [esc_(p.nome) + '<br>' + zapLink_(p.celular), esc_(p.idade), o.map(function (x) { return '<span class="etiqueta">' + esc_(x) + '</span>'; }).join('')];
-  }), 'Ninguém confirmou ainda.');
-  h += '</section>';
-
-  h += '<section><h2>Pendências</h2>';
+  var carros = carrosDe_(s);
   var semDir = {};
   s.semCarona.concat(s.ofertas).forEach(function (p) { if (!p.direcao) semDir[p.cidade] = true; });
-  var pend = [];
-  if (espera.length) pend.push(['Aguardando confirmar (' + espera.length + ')', espera.map(function (p) { return esc_(p.nome) + ' ' + zapLink_(p.celular); }).join('<br>')]);
-  var menores = vem.filter(function (p) { return p.idade < Number(cfg.IDADE_TERMO); });
-  if (menores.length) pend.push(['Menores que vão: conferir o termo', menores.map(function (p) { return esc_(p.nome) + ' (' + esc_(p.idade) + ')'; }).join('<br>')]);
   var cidades = Object.keys(semDir);
-  if (cidades.length) pend.push(['Cidades sem direção (preencher na aba Cidades)', cidades.map(esc_).join('<br>')]);
-  h += tabela_(['O quê', 'Quem'], pend, 'Tudo em dia. Nada pendente.') + '</section>';
+  var menores = lista.filter(function (p) { return p.menor; });
+  var nPend = (espera.length ? 1 : 0) + (menores.length ? 1 : 0) + (cidades.length ? 1 : 0);
+  h += '<div class="abas"><button class="on" data-a="lista">Lista do dia <i>' + lista.length + '</i></button><button data-a="caronas">Caronas <i>' + (carros.length + s.semCarona.length) + '</i></button><button data-a="pend">Pendências <i>' + nPend + '</i></button></div>';
+
+  // ---- Lista do dia
+  h += '<div id="lista" class="painel on"><div class="so-impressao"><h1>' + esc_(c.titulo) + '</h1><div class="data">' + esc_(diaTexto_(c.data)) + ' · ' + lista.length + ' confirmados</div></div>';
+  h += '<div class="acoes"><button class="btn forte" id="b-pdf" type="button">⬇ Baixar PDF pra imprimir</button><button class="btn" id="b-csv" type="button">⬇ Baixar planilha (Excel)</button></div>';
+  h += '<p class="dica">Só quem confirmou presença. O PDF sai em A4, com uma caixinha pra marcar quem chegou. A planilha leva o celular de cada pessoa; o PDF não.</p>';
+  if (!lista.length) h += '<p class="vazio">Ninguém confirmou ainda.</p>';
+  else {
+    h += '<table><tr><th></th><th>Nome</th><th class="oculta">Idade</th><th>Avisos</th><th class="zapcol"></th></tr>';
+    lista.forEach(function (p) {
+      var av = (p.primeiraVez ? tag_('primeira vez', 'n') : (p.fichaNova ? tag_('ficha nova', 'n') : '')) + (p.pernoite === 'Sim' ? tag_('dorme', 'p') : p.pernoite === 'Talvez' ? tag_('talvez dorme', 'p') : '') + (p.menor ? tag_('menor: termo', 'm') : '');
+      h += '<tr><td><span class="cx"></span></td><td>' + esc_(p.nome) + '<br><small>' + esc_(p.cidade || '') + '</small></td><td class="oculta">' + esc_(p.idade) + '</td><td>' + av + '</td><td class="zapcol">' + zapLink_(p.celular) + '</td></tr>';
+    });
+    h += '</table>';
+  }
+  h += '</div>';
+
+  // ---- Caronas, um cartão por carro
+  h += '<div id="caronas" class="painel"><p class="dica"><b>Cada cartão é um carro.</b> Dentro dele aparecem as pessoas que pediram carona e moram na mesma cidade ou no mesmo caminho. Toque em WhatsApp pra juntar todo mundo.</p>';
+  if (!carros.length) h += '<p class="vazio">Ninguém ofereceu carona ainda.</p>';
+  carros.forEach(function (k) {
+    var o = k.motorista, vagas = '';
+    for (var i = 0; i < k.lugares; i++) vagas += '<span class="v' + (i < k.passageiros.length ? '' : ' vz') + '"></span>';
+    h += '<div class="carro"><div class="cab"><div class="ico">🚗</div><div><h3>' + esc_(o.nome) + '</h3><small>sai de ' + esc_(o.cidade) + (k.passageiros.length ? ' · ' + esc_(k.passageiros[0].motivo) : '') + '</small></div><div class="lug"><div class="vagas">' + vagas + '</div><small>' + k.passageiros.length + ' de ' + k.lugares + ' lugares ocupados</small></div></div>';
+    k.passageiros.forEach(function (x) { h += '<div class="pas"><span class="n">' + esc_(x.p.nome) + '</span>' + zapLink_(x.p.celular) + '</div>'; });
+    if (!k.passageiros.length) h += '<div class="pas"><span class="n"><small>Ninguém pediu carona por esse caminho ainda.</small></span></div>';
+    h += '<div class="pas mot"><span class="n"><small>Motorista</small></span>' + zapLink_(o.celular, 'Chamar o motorista') + '</div></div>';
+  });
+  h += '<div class="sec">Ainda sem carona (' + s.semCarona.length + ')</div>';
+  if (!s.semCarona.length) h += '<p class="vazio">Ninguém.</p>';
+  else {
+    h += '<div class="box">';
+    s.semCarona.forEach(function (p) {
+      h += '<div class="pend"><b>' + esc_(p.nome) + ' · ' + esc_(p.cidade) + '<br><small>' + (p.direcao ? 'nenhum carro com vaga vai pelo mesmo caminho' : 'cidade sem direção cadastrada') + '</small></b>' + zapLink_(p.celular) + '</div>';
+    });
+    h += '</div>';
+  }
+  h += '</div>';
+
+  // ---- Pendências
+  h += '<div id="pend" class="painel"><div class="box">';
+  if (!nPend) h += '<p class="vazio" style="margin:12px 0">Tudo em dia. Nada pendente.</p>';
+  if (espera.length) h += '<div class="pend"><b>' + espera.length + ' ' + (espera.length === 1 ? 'pessoa ainda não confirmou' : 'pessoas ainda não confirmaram') + '<br><small>' + espera.map(function (p) { return esc_(p.nome); }).join(', ') + '</small></b></div>';
+  if (menores.length) h += '<div class="pend"><b>' + (menores.length === 1 ? '1 menor vai: conferir o termo' : menores.length + ' menores vão: conferir o termo') + '<br><small>' + menores.map(function (p) { return esc_(p.nome) + ' (' + esc_(p.idade) + ')'; }).join(', ') + '</small></b></div>';
+  if (cidades.length) h += '<div class="pend"><b>' + (cidades.length === 1 ? '1 cidade sem direção' : cidades.length + ' cidades sem direção') + '<br><small>' + cidades.map(esc_).join(', ') + ' (preencher na aba Cidades da planilha)</small></b></div>';
+  h += '</div></div>';
   h += '<p class="nota">Atualizado em ' + esc_(Utilities.formatDate(agora, TZ, 'dd/MM/yyyy HH:mm')) + '. Recarregue a página para ver os dados novos. Só a equipe vê esta página.</p>';
-  return h;
+
+  var dados = JSON.stringify({ csv: csvConfirmados_(lista), nome: 'confirmados-' + c.data }).replace(/</g, '\\u003c');
+  var script = 'var D=' + dados + ';' +
+    'document.querySelectorAll(".abas button").forEach(function(b){b.onclick=function(){document.querySelectorAll(".abas button,.painel").forEach(function(x){x.classList.remove("on")});b.classList.add("on");document.getElementById(b.dataset.a).classList.add("on")}});' +
+    'document.getElementById("b-pdf").onclick=function(){window.print()};' +
+    'document.getElementById("b-csv").onclick=function(){var u=URL.createObjectURL(new Blob([D.csv],{type:"text/csv;charset=utf-8"}));var a=document.createElement("a");a.href=u;a.download=D.nome+".csv";document.body.appendChild(a);a.click();a.remove()};';
+  return { corpo: h, script: script };
 }
 
 /* ============================== Regras de data ============================= */

@@ -15,6 +15,9 @@ const base = { acao: 'inscrever', nome: 'Mariana Alves Ribeiro', nascimento: '14
 // ---------- instalação ----------
 quando('2027-01-05T10:00:00-03:00');
 ctx.instalar(); ctx.instalar();
+t('instalação nova já deixa a Abertura de Portais aberta (abre em 16/12/2026)', ctx.agenda_()[0].abre === '2026-12-16', ctx.agenda_()[0].abre);
+aba('Agenda').rows[1][3] = '2027-01-11'; // os testes abaixo simulam a abertura em janeiro
+ctx.MOCK.cache = {};
 t('abas criadas', ['Agenda','Inscrições','Irmãos','Painel','Config','Log'].every(n => aba(n)));
 t('página vazia removida', !aba('Página1'));
 t('agenda sem duplicar', aba('Agenda').getLastRow() === 12, aba('Agenda').getLastRow());
@@ -239,6 +242,11 @@ cr = aba('Caronas').rows.map(l => l.join(' | ')).join('\n');
 t('carona: mesma cidade vem antes da direção', /Saulo Mesma Cidade .*Rita Leva Chapeco .*mesma cidade/.test(cr) && /Ainda sem carona \(1\)/.test(cr) && /Pedro Direcao Primeiro/.test(cr), cr);
 t('carona: chave da cidade', ctx.chaveCidade_("São Miguel d'Oeste/SC") === 'sao miguel d oeste' && ctx.chaveCidade_('Chapecó (SC)') === 'chapeco', ctx.chaveCidade_('Chapecó (SC)'));
 
+// padrão: inscrição abre sempre no domingo (dia seguinte à cerimônia de sábado), da 2ª cerimônia em diante
+const dom = ctx.agenda_().slice(1).map(c => new Date(c.abre + 'T12:00:00Z').getUTCDay());
+t('agenda: da 2ª em diante a inscrição abre sempre no domingo', dom.length === 10 && dom.every(d => d === 0), dom);
+t('agenda: todas as cerimônias são aos sábados', ctx.agenda_().every(c => new Date(c.data + 'T12:00:00Z').getUTCDay() === 6));
+
 // ---------- painel da equipe ----------
 const chave = ctx.chavePainel_();
 t('painel: chave longa e criada uma vez', chave.length >= 60 && ctx.chavePainel_() === chave, chave.length);
@@ -249,16 +257,29 @@ t('painel: chave errada não vê nada', /só da equipe/.test(ph) && !/Rita Leva/
 ph = ctx.painel_(chave.slice(0, -1) + 'x').html;
 t('painel: chave quase certa não vê nada', /só da equipe/.test(ph));
 ph = ctx.painel_(chave).html;
-t('painel: chave certa vê a cerimônia e as caronas', /Rita Leva Chapeco/.test(ph) && /Caronas casadas/.test(ph) && /wa\.me\/5549991120002/.test(ph), ph.slice(0, 200));
+t('painel: chave certa vê a cerimônia e as caronas', /Rita Leva Chapeco/.test(ph) && /Cada cartão é um carro/.test(ph) && /wa\.me\/5549991120002/.test(ph), ph.slice(0, 200));
 t('painel: links externos sem referrer', /rel="noopener noreferrer"/.test(ph) && /no-referrer/.test(ph) && /noindex/.test(ph));
 t('painel: link completo tem a chave e a URL do site', ctx.linkPainel_().indexOf('acao=painel&k=' + chave) > 0 && ctx.linkPainel_().indexOf('AKfycbzvdCoq') > 0);
 ctx.trocarChavePainel = ctx.trocarChavePainel;
 const nova = ctx.chavePainel_(true);
-t('painel: trocar chave invalida a antiga', nova !== chave && /só da equipe/.test(ctx.painel_(chave).html) && /Caronas casadas/.test(ctx.painel_(nova).html));
-t('painel: nome com html é escapado', !/<script/.test(ctx.corpoPainel_()));
-t('painel: doGet com chave entrega o painel', /Caronas casadas/.test(ctx.doGet({ parameter: { acao: 'painel', k: nova } }).html));
+t('painel: trocar chave invalida a antiga', nova !== chave && /só da equipe/.test(ctx.painel_(chave).html) && /Cada cartão é um carro/.test(ctx.painel_(nova).html));
+t('painel: nome com html é escapado', !/<script/.test(ctx.corpoPainel_().corpo));
+t('painel: doGet com chave entrega o painel', /Cada cartão é um carro/.test(ctx.doGet({ parameter: { acao: 'painel', k: nova } }).html));
 t('painel: doGet sem chave nega', /só da equipe/.test(ctx.doGet({ parameter: { acao: 'painel' } }).html));
 t('painel: doGet sem ação continua simples', JSON.parse(ctx.doGet({ parameter: {} }).s).ok === true);
+// painel: só confirmados, planilha com celular
+const cp = ctx.corpoPainel_();
+t('painel: sem "não vão"', !/não vão/i.test(cp.corpo) && /Inscritos/.test(cp.corpo) && /Confirmados/.test(cp.corpo));
+t('painel: botões de PDF e planilha', /id="b-pdf"/.test(cp.corpo) && /id="b-csv"/.test(cp.corpo) && /window\.print/.test(cp.script));
+t('painel: três abas', /data-a="lista"/.test(cp.corpo) && /data-a="caronas"/.test(cp.corpo) && /data-a="pend"/.test(cp.corpo));
+t('painel: carona por carro (motorista + passageiro)', /Rita Leva Chapeco/.test(cp.corpo) && /Saulo Mesma Cidade/.test(cp.corpo) && /Chamar o motorista/.test(cp.corpo));
+const lis = [{ nome: 'Ana "Lu" Souza', idade: 17, celular: '49991234567', cidade: 'Chapecó', primeiraVez: true, fichaNova: true, pernoite: 'Sim', menor: true, carona: 'Preciso' }, { nome: '=CMD()', idade: 30, celular: '', cidade: '', primeiraVez: false, fichaNova: false, pernoite: 'Não', menor: false, carona: '' }];
+const csv = ctx.csvConfirmados_(lis);
+t('csv: BOM, ; e celular formatado', csv.charCodeAt(0) === 0xFEFF && /"Chegou";"Nome"/.test(csv) && /\(49\) 9 9123-4567/.test(csv), csv.slice(0, 120));
+t('csv: aspas duplicadas e fórmula neutralizada', /"Ana ""Lu"" Souza"/.test(csv) && /"'=CMD\(\)"/.test(csv), csv);
+// só quem vai entra na lista de confirmados
+const c0 = ctx.proxima_(); const cf = ctx.confirmados_(c0);
+t('confirmados: só resposta Vou', cf.every(p => p.resposta === 'Vou'), cf.length);
 // direção das cidades da região vem pronta
 ctx.registraCidade_('Seara - SC');
 const lseara = aba('Cidades').rows.filter(l => /seara/i.test(l[0]))[0];
