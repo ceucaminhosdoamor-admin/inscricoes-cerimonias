@@ -75,7 +75,7 @@
     var aviso = $('aviso-ceu');
     if (!p) {
       $('titulo').textContent = 'Novas datas em breve';
-      $('quando').textContent = 'Acompanhe os avisos na Comunidade Família Céu.';
+      $('quando').textContent = 'Acompanhe os avisos na Comunidade Céu Caminhos do Amor.';
       bloquear('Ainda não há cerimônia com inscrição aberta.');
     } else {
       $('titulo').textContent = p.titulo;
@@ -312,7 +312,7 @@
     box.appendChild(el('p', null, res.msg));
     if (res.proximo) box.appendChild(el('p', { 'class': 'destaque' }, res.proximo));
     (res.extra || []).forEach(function (x) { box.appendChild(el('p', null, x)); });
-    if (C.COMUNIDADE) box.appendChild(el('a', { 'class': 'botao terra', href: C.COMUNIDADE, target: '_blank', rel: 'noopener' }, 'Entrar na Comunidade Família Céu'));
+    if (C.COMUNIDADE) box.appendChild(el('a', { 'class': 'botao terra', href: C.COMUNIDADE, target: '_blank', rel: 'noopener' }, 'Entrar na Comunidade Céu Caminhos do Amor'));
     var p = estado && estado.proxima;
     if (p && !(d.acao === 'confirmar' && res.resposta !== 'Vou')) box.appendChild(el('a', { 'class': 'botao claro', href: linkAgenda(p.titulo, p.data), target: '_blank', rel: 'noopener' }, 'Salvar na minha agenda'));
     caixa.textContent = '';

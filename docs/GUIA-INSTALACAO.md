@@ -5,7 +5,7 @@ Leva uns 30 minutos. Faça tudo **logado na conta ceucaminhosdoamor@gmail.com**.
 ## Antes de começar
 
 - [ ] Verificação em duas etapas ligada na conta do Céu (myaccount.google.com > Segurança).
-- [ ] Link de convite da Comunidade Família Céu no WhatsApp em mãos.
+- [ ] Link de convite da Comunidade Céu Caminhos do Amor no WhatsApp em mãos.
 
 ## Parte 1: a planilha e o script (Google)
 
@@ -46,7 +46,7 @@ Siga `docs/CHECKLIST-TESTE.md`. Só troque o link da bio depois de passar em tud
 ## Parte 4: divulgar
 
 - Link da bio do Instagram: o endereço do site.
-- Fixe o mesmo link na descrição da Comunidade Família Céu.
+- Fixe o mesmo link na descrição da Comunidade Céu Caminhos do Amor.
 - **Guarde o Google Forms antigo.** Ele é o plano B: se algo falhar, troque o link da bio por ele.
 
 ## Como fica o dia a dia

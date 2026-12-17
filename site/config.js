@@ -3,7 +3,7 @@ window.CEU = {
   // URL do app da Web do Apps Script (termina em /exec). Vazio = modo prévia: nada é enviado.
   API: '',
 
-  // Link de convite da Comunidade Família Céu no WhatsApp.
+  // Link de convite da Comunidade Céu Caminhos do Amor no WhatsApp.
   COMUNIDADE: 'https://chat.whatsapp.com/DWF8UlRUFAPG60qy7mI3gd',
 
   // Valor de troca. Use o mesmo que está na aba Config da planilha.
