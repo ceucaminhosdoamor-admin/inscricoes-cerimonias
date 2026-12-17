@@ -187,10 +187,11 @@ function chaveConfere_(k) {
   return dif === 0;
 }
 
+/** Endereço da implantação pública (o mesmo que está em site/config.js). Se um dia mudar, troque aqui também. */
+var URL_WEBAPP = 'https://script.google.com/macros/s/AKfycbzvdCoqDxxbFC8U8nF51lQn1eMLgQImJKyB7_0AbwE07nxvIwjKL5dhFn_uwVQaOmfN/exec';
+
 function linkPainel_() {
-  var base = '';
-  try { base = ScriptApp.getService().getUrl(); } catch (e) { /* sem implantação ainda */ }
-  return (base || 'URL_DA_IMPLANTAÇÃO') + '?acao=painel&k=' + chavePainel_();
+  return URL_WEBAPP + '?acao=painel&k=' + chavePainel_();
 }
 
 function mostrarLinkPainel() {

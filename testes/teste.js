@@ -251,7 +251,7 @@ t('painel: chave quase certa não vê nada', /só da equipe/.test(ph));
 ph = ctx.painel_(chave).html;
 t('painel: chave certa vê a cerimônia e as caronas', /Rita Leva Chapeco/.test(ph) && /Caronas casadas/.test(ph) && /wa\.me\/5549991120002/.test(ph), ph.slice(0, 200));
 t('painel: links externos sem referrer', /rel="noopener noreferrer"/.test(ph) && /no-referrer/.test(ph) && /noindex/.test(ph));
-t('painel: link completo tem a chave', ctx.linkPainel_().indexOf('acao=painel&k=' + chave) > 0);
+t('painel: link completo tem a chave e a URL do site', ctx.linkPainel_().indexOf('acao=painel&k=' + chave) > 0 && ctx.linkPainel_().indexOf('AKfycbzvdCoq') > 0);
 ctx.trocarChavePainel = ctx.trocarChavePainel;
 const nova = ctx.chavePainel_(true);
 t('painel: trocar chave invalida a antiga', nova !== chave && /só da equipe/.test(ctx.painel_(chave).html) && /Caronas casadas/.test(ctx.painel_(nova).html));
