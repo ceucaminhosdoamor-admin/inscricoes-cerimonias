@@ -116,6 +116,31 @@
             <label><input type="radio" name="pernoite" value="talvez">Talvez</label>
           </div>
         </fieldset>
+        <fieldset class="campo carona">
+          <legend>Carona <span class="opcional">(opcional)</span></legend>
+          <p class="ajuda">Muita gente vem de carona. Se precisar ou puder levar alguém, a equipe ajuda a combinar.</p>
+          <div class="opcoes empilha">
+            <label><input type="radio" name="carona" value="preciso">Preciso de carona</label>
+            <label><input type="radio" name="carona" value="ofereco">Posso dar carona</label>
+            <label><input type="radio" name="carona" value="tenho">Já tenho como ir</label>
+          </div>
+        </fieldset>
+        <div class="campo" id="campo-cidade" hidden>
+          <label for="cidade">De qual cidade você sai?</label>
+          <input id="cidade" name="cidade" type="text" maxlength="60" autocomplete="address-level2" placeholder="Ex.: Chapecó">
+        </div>
+        <fieldset class="campo" id="campo-lugares" hidden>
+          <legend>Quantos lugares sobram no carro?</legend>
+          <div class="opcoes quatro">
+            <label><input type="radio" name="lugares" value="1">1</label>
+            <label><input type="radio" name="lugares" value="2">2</label>
+            <label><input type="radio" name="lugares" value="3">3</label>
+            <label><input type="radio" name="lugares" value="4">4 ou mais</label>
+          </div>
+        </fieldset>
+        <div class="campo marcar" id="campo-autoriza" hidden>
+          <label><input type="checkbox" id="autoriza" name="autorizaContato" value="sim"><span>A equipe pode passar meu WhatsApp para quem vai da mesma região, só para combinar a carona.</span></label>
+        </div>
         <div class="isca" aria-hidden="true"><label for="empresa">Empresa</label><input id="empresa" name="empresa" type="text" tabindex="-1" autocomplete="off"></div>
 
         <p class="erro" id="erro" role="alert" hidden></p>

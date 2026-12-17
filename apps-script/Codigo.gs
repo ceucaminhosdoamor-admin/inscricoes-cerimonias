@@ -26,15 +26,18 @@ var ABAS = {
   IRMAOS: 'Irmãos',
   PAINEL: 'Painel',
   CONFIG: 'Config',
-  LOG: 'Log'
+  LOG: 'Log',
+  CARONAS: 'Caronas',
+  CIDADES: 'Cidades'
 };
 
 var CAB = {
   AGENDA: ['Id', 'Data', 'Título', 'Abre inscrições', 'Aviso enviado', 'Lista enviada'],
-  INSCRICOES: ['Inscrito em', 'Cerimônia', 'Nome', 'Nascimento', 'Idade', 'Celular', 'Já consagrou', 'Consagrou no Céu', 'Pernoite', 'Resposta', 'Respondido em', 'Atualizado em'],
+  INSCRICOES: ['Inscrito em', 'Cerimônia', 'Nome', 'Nascimento', 'Idade', 'Celular', 'Já consagrou', 'Consagrou no Céu', 'Pernoite', 'Resposta', 'Respondido em', 'Atualizado em', 'Carona', 'Cidade de saída', 'Lugares no carro', 'Pode passar o contato'],
   IRMAOS: ['Celular', 'Nome', 'Nascimento', 'Primeira inscrição', 'Última inscrição', 'Nº de inscrições', 'Já consagrou'],
   CONFIG: ['Chave', 'Valor', 'Para que serve'],
-  LOG: ['Quando', 'Tipo', 'Detalhe']
+  LOG: ['Quando', 'Tipo', 'Detalhe'],
+  CIDADES: ['Cidade', 'Direção', 'Observação']
 };
 
 var CONFIG_PADRAO = [
@@ -47,7 +50,8 @@ var CONFIG_PADRAO = [
   ['IDADE_MINIMA', '16', 'Abaixo disso a inscrição é recusada.'],
   ['IDADE_TERMO', '18', 'Abaixo disso a pessoa precisa do termo assinado pelos responsáveis.'],
   ['PASTA_BACKUP', 'Backups Céu Inscrições', 'Pasta do Drive onde ficam as cópias semanais.'],
-  ['BACKUPS_GUARDADOS', '8', 'Quantas cópias semanais manter.']
+  ['BACKUPS_GUARDADOS', '8', 'Quantas cópias semanais manter.'],
+  ['EMAILS_CARONA', '', 'Quem recebe o quadro de caronas toda segunda. Vazio = os mesmos de EMAILS_EQUIPE.']
 ];
 
 // Datas de 2027: primeiro sábado de cada mês, fevereiro a dezembro.
@@ -74,6 +78,8 @@ function onOpen() {
     .addItem('Atualizar painel agora', 'atualizarPainel')
     .addItem('Enviar aviso da segunda agora', 'enviarAvisoAgora')
     .addItem('Gerar e enviar a lista do dia agora', 'enviarListaAgora')
+    .addItem('Atualizar caronas agora', 'atualizarCaronas')
+    .addItem('Enviar quadro de caronas agora', 'enviarCaronasAgora')
     .addItem('Fazer backup agora', 'fazerBackup')
     .addToUi();
 }
@@ -86,7 +92,10 @@ function instalar() {
   criarAba_(ss, ABAS.IRMAOS, CAB.IRMAOS);
   criarAba_(ss, ABAS.CONFIG, CAB.CONFIG);
   criarAba_(ss, ABAS.LOG, CAB.LOG);
+  criarAba_(ss, ABAS.CIDADES, CAB.CIDADES);
   if (!ss.getSheetByName(ABAS.PAINEL)) ss.insertSheet(ABAS.PAINEL);
+  if (!ss.getSheetByName(ABAS.CARONAS)) ss.insertSheet(ABAS.CARONAS);
+  completaCabecalho_(ss.getSheetByName(ABAS.INSCRICOES), CAB.INSCRICOES);
 
   // Celular e datas sempre como texto, para o Sheets não converter.
   ss.getSheetByName(ABAS.INSCRICOES).getRange('D:D').setNumberFormat('@');
@@ -275,6 +284,10 @@ function idadeEm_(nascIso, diaIso) {
 
 function simNao_(v) { v = String(v || '').toLowerCase(); return v === 'sim' ? 'Sim' : v === 'não' || v === 'nao' ? 'Não' : ''; }
 
+function carona_(v) { v = String(v || '').toLowerCase(); return v === 'preciso' ? 'Preciso' : v === 'ofereco' || v === 'ofereço' ? 'Ofereço' : v === 'tenho' ? 'Já tenho' : ''; }
+
+function lugares_(v) { var n = parseInt(String(v || ''), 10); return n >= 1 && n <= 4 ? n : ''; }
+
 function pernoite_(v) { v = String(v || '').toLowerCase(); return v === 'sim' ? 'Sim' : v === 'não' || v === 'nao' ? 'Não' : v === 'talvez' ? 'Talvez' : ''; }
 
 /** Barreiras contra robôs e excesso de envios. Devolve uma mensagem de recusa ou ''. */
@@ -305,6 +318,10 @@ function inscrever_(dados) {
   var jaConsagrou = simNao_(dados.jaConsagrou);
   var noCeu = jaConsagrou === 'Não' ? 'Não' : simNao_(dados.consagrouNoCeu);
   var pernoite = pernoite_(dados.pernoite);
+  var carona = carona_(dados.carona);
+  var cidade = carona === 'Preciso' || carona === 'Ofereço' ? limpaTexto_(dados.cidade, 60) : '';
+  var lugares = carona === 'Ofereço' ? lugares_(dados.lugares) : '';
+  var autoriza = carona === 'Preciso' || carona === 'Ofereço' ? simNao_(dados.autorizaContato) : '';
 
   var erros = [];
   if (nome.length < 5 || nome.split(' ').length < 2 || /[<>{}\[\]\\\/=@#$%^*_|~`]/.test(nome)) erros.push('Escreva o nome completo.');
@@ -313,6 +330,11 @@ function inscrever_(dados) {
   if (!jaConsagrou) erros.push('Diga se já consagrou ayahuasca.');
   if (jaConsagrou === 'Sim' && !noCeu) erros.push('Diga se já consagrou no Céu Caminhos do Amor.');
   if (!pernoite) erros.push('Diga se pretende pernoitar.');
+  if (cidade || carona === 'Preciso' || carona === 'Ofereço') {
+    if (cidade.length < 2 || /[<>{}\[\]\\\/=@#$%^*_|~`]/.test(cidade)) erros.push('Para a carona, diga de qual cidade você sai.');
+    if (carona === 'Ofereço' && !lugares) erros.push('Para a carona, diga quantos lugares sobram no carro.');
+    if (autoriza !== 'Sim') erros.push('Para combinar a carona, marque que a equipe pode passar seu WhatsApp.');
+  }
   if (erros.length) return { ok: false, msg: erros[0], erros: erros };
 
   var barreira = barreiras_(dados, celular);
@@ -346,11 +368,12 @@ function inscrever_(dados) {
     if (existente >= 0) {
       var antiga = linhas[existente];
       if (antiga[9] && antiga[9] !== 'Aguardando') { resposta = antiga[9]; respondido = antiga[10]; }
-      aba.getRange(existente + 2, 3, 1, 10).setValues([[seguro_(nome), nasc, idade, celular, jaConsagrou, noCeu, pernoite, resposta, respondido, carimbo]]);
+      aba.getRange(existente + 2, 3, 1, 14).setValues([[seguro_(nome), nasc, idade, celular, jaConsagrou, noCeu, pernoite, resposta, respondido, carimbo, carona, seguro_(cidade), lugares, autoriza]]);
     } else {
-      aba.appendRow([carimbo, c.id, seguro_(nome), nasc, idade, celular, jaConsagrou, noCeu, pernoite, resposta, respondido, carimbo]);
+      aba.appendRow([carimbo, c.id, seguro_(nome), nasc, idade, celular, jaConsagrou, noCeu, pernoite, resposta, respondido, carimbo, carona, seguro_(cidade), lugares, autoriza]);
     }
     registraIrmao_(celular, nome, nasc, jaConsagrou, carimbo);
+    if (cidade) registraCidade_(cidade);
   } finally {
     lock.releaseLock();
   }
@@ -361,6 +384,8 @@ function inscrever_(dados) {
     : 'Na ' + diaTexto_(c.segunda) + ', a equipe posta na Comunidade o link para confirmar. Confirme até ' + diaTexto_(c.quinta) + ', às ' + cfg.HORA_PRAZO.replace(':00', 'h') + '.';
   var extra = [];
   if (jaConsagrou === 'Não' || noCeu === 'Não') extra.push('Como é sua primeira vez no Céu, chegue 1 hora antes para preencher a ficha de anamnese e para a harmonização.');
+  if (carona === 'Preciso') extra.push('Anotamos que você precisa de carona saindo de ' + cidade + '. Se acharmos alguém da sua região, a equipe chama você no WhatsApp.');
+  if (carona === 'Ofereço') extra.push('Obrigado por oferecer carona saindo de ' + cidade + '. Se alguém da sua região precisar, a equipe chama você no WhatsApp.');
   if (precisaTermo) extra.push('Para menores de 18 anos, fale com a equipe para receber o termo de autorização. Ele precisa ser assinado e reconhecido em cartório pelos responsáveis, e um deles acompanha você na cerimônia.');
   return { ok: true, msg: msg, proximo: proximo, extra: extra, titulo: c.titulo, data: c.data, confirmada: naSemana };
 }
@@ -425,12 +450,14 @@ function rotinaHoraria() {
   var agora = agora_();
   var c = proxima_(agora);
   try { atualizarPainel(); } catch (e) { log_('erro', 'painel: ' + e.message); }
+  try { atualizarCaronas(); } catch (e) { log_('erro', 'caronas: ' + e.message); }
   if (c) {
     var hora = Number(Utilities.formatDate(agora, TZ, 'H'));
     var hoje = diaIso_(agora);
     if (!c.aviso && hoje >= c.segunda && agora < c.prazo && (hoje > c.segunda || hora >= Number(config_().HORA_AVISO))) {
       enviarAviso_(c);
     }
+    try { if (deveEnviarCaronas_(c, agora, hora, hoje)) enviarCaronas_(c); } catch (e) { log_('erro', 'email caronas: ' + e.message); }
     if (!c.lista && agora >= c.prazo && agora < instante_(somaDias_(c.data, 1), '00:00')) {
       enviarLista_(c);
     }
@@ -482,7 +509,7 @@ function enviarAvisoAgora() {
 
 function inscritosDe_(id) {
   return ler_(aba_(ABAS.INSCRICOES)).filter(function (l) { return String(l[1]) === id; }).map(function (l) {
-    return { nome: String(l[2]).replace(/^'/, ''), idade: Number(l[4]), celular: soDigitos_(l[5]), jaConsagrou: l[6], noCeu: l[7], pernoite: l[8], resposta: l[9] || 'Aguardando' };
+    return { nome: String(l[2]).replace(/^'/, ''), idade: Number(l[4]), celular: soDigitos_(l[5]), jaConsagrou: l[6], noCeu: l[7], pernoite: l[8], resposta: l[9] || 'Aguardando', inscritoEm: String(l[0]), carona: String(l[12] || ''), cidade: String(l[13] || '').replace(/^'/, ''), lugares: Number(l[14] || 0), autoriza: l[15] === 'Sim' };
   });
 }
 
@@ -499,7 +526,9 @@ function contagem_(id) {
     pulseira: vem.filter(function (p) { return p.jaConsagrou === 'Não'; }).length,
     pernoite: vem.filter(function (p) { return p.pernoite === 'Sim'; }).length,
     talvez: vem.filter(function (p) { return p.pernoite === 'Talvez'; }).length,
-    termo: vem.filter(function (p) { return p.idade < Number(cfg.IDADE_TERMO); }).length
+    termo: vem.filter(function (p) { return p.idade < Number(cfg.IDADE_TERMO); }).length,
+    pedemCarona: t.filter(function (p) { return p.resposta !== 'Não vou' && p.carona === 'Preciso'; }).length,
+    oferecemCarona: t.filter(function (p) { return p.resposta !== 'Não vou' && p.carona === 'Ofereço'; }).length
   };
 }
 
@@ -567,6 +596,149 @@ function enviarListaAgora() {
   return 'Lista enviada.';
 }
 
+/* ================================= Caronas ================================
+ * Carona é opcional na inscrição. Quem pede ou oferece autoriza a equipe a passar o WhatsApp.
+ * A aba Caronas é reescrita de hora em hora com sugestões de quem pode levar quem:
+ *  1º mesma cidade; 2º mesma direção (a equipe preenche a coluna Direção na aba Cidades).
+ * Toda segunda, enquanto a inscrição está aberta, o quadro vai por e-mail para EMAILS_CARONA.
+ * Nada disso aparece no site.
+ */
+
+var UFS = 'ac|al|ap|am|ba|ce|df|es|go|ma|mt|ms|mg|pa|pb|pr|pe|pi|rj|rn|rs|ro|rr|sc|sp|se|to';
+
+/** "Chapecó - SC", "chapeco/sc" e "CHAPECÓ" viram a mesma chave: "chapeco". */
+function chaveCidade_(s) {
+  var k = String(s || '').replace(/^'/, '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  k = k.replace(new RegExp('[\\s,/()-]+(' + UFS + ')\\)?$'), '').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+  return k;
+}
+
+/** Guarda cada cidade nova na aba Cidades, para a equipe preencher a direção. */
+function registraCidade_(cidade) {
+  var aba = aba_(ABAS.CIDADES);
+  if (!aba) return;
+  var k = chaveCidade_(cidade);
+  if (!k) return;
+  var existe = ler_(aba).some(function (r) { return chaveCidade_(r[0]) === k; });
+  if (!existe) aba.appendRow([seguro_(cidade), '', '']);
+}
+
+function direcoes_() {
+  var m = {};
+  var aba = aba_(ABAS.CIDADES);
+  if (aba) ler_(aba).forEach(function (r) {
+    var d = limpaTexto_(r[1], 60);
+    if (r[0] && d) m[chaveCidade_(r[0])] = d;
+  });
+  return m;
+}
+
+/** Junta quem precisa com quem oferece. Devolve { pares, semCarona, ofertas }. */
+function sugestoesCarona_(c) {
+  var dir = direcoes_();
+  var ativos = inscritosDe_(c.id).filter(function (p) { return p.resposta !== 'Não vou' && p.autoriza && p.cidade; });
+  ativos.sort(function (a, b) { return a.inscritoEm < b.inscritoEm ? -1 : a.inscritoEm > b.inscritoEm ? 1 : 0; });
+  ativos.forEach(function (p) { p.chave = chaveCidade_(p.cidade); p.direcao = dir[p.chave] || ''; });
+  var ofertas = ativos.filter(function (p) { return p.carona === 'Ofereço'; });
+  ofertas.forEach(function (o) { o.sobra = o.lugares || 1; });
+  var pares = [];
+  var pedidos = ativos.filter(function (p) { return p.carona === 'Preciso'; });
+  // 1ª rodada: mesma cidade para todo mundo; 2ª rodada: mesma direção para quem sobrou.
+  var rodada = function (lista, combina, motivo) {
+    return lista.filter(function (p) {
+      var o = ofertas.filter(function (x) { return x.sobra > 0 && x.celular !== p.celular && combina(p, x); })[0];
+      if (!o) return true;
+      o.sobra--; pares.push({ precisa: p, leva: o, motivo: motivo(p) });
+      return false;
+    });
+  };
+  var sobra = rodada(pedidos, function (p, x) { return x.chave === p.chave; }, function () { return 'mesma cidade'; });
+  var semCarona = rodada(sobra, function (p, x) { return p.direcao && x.direcao && x.direcao.toLowerCase() === p.direcao.toLowerCase(); }, function (p) { return 'mesma direção (' + p.direcao + ')'; });
+  pares.sort(function (a, b) { return a.precisa.inscritoEm < b.precisa.inscritoEm ? -1 : a.precisa.inscritoEm > b.precisa.inscritoEm ? 1 : 0; });
+  return { pares: pares, semCarona: semCarona, ofertas: ofertas };
+}
+
+function zap_(cel) { return cel ? 'https://wa.me/55' + cel : ''; }
+
+function atualizarCaronas() {
+  var aba = aba_(ABAS.CARONAS);
+  if (!aba) return;
+  aba.clear();
+  var c = proxima_();
+  if (!c) { aba.getRange(1, 1).setValue('Nenhuma cerimônia futura na agenda.'); return; }
+  var s = sugestoesCarona_(c);
+  var L = [];
+  var linha = function (a) { while (a.length < 7) a.push(''); L.push(a); };
+  linha(['Caronas · ' + c.titulo + ' · ' + diaTexto_(c.data)]);
+  linha(['Atualizado em ' + Utilities.formatDate(agora_(), TZ, 'dd/MM/yyyy HH:mm') + '. Esta aba é reescrita sozinha: anote os combinados em outro lugar.']);
+  linha(['']);
+  linha(['Sugestões: quem pode levar quem (' + s.pares.length + ')']);
+  linha(['Precisa de carona', 'WhatsApp', 'Sai de', 'Pode levar', 'WhatsApp', 'Sai de', 'Por quê']);
+  s.pares.forEach(function (x) { linha([seguro_(x.precisa.nome), zap_(x.precisa.celular), seguro_(x.precisa.cidade), seguro_(x.leva.nome), zap_(x.leva.celular), seguro_(x.leva.cidade), x.motivo]); });
+  if (!s.pares.length) linha(['Nenhuma sugestão ainda.']);
+  linha(['']);
+  linha(['Ainda sem carona (' + s.semCarona.length + ')']);
+  linha(['Nome', 'WhatsApp', 'Sai de', 'Direção']);
+  s.semCarona.forEach(function (p) { linha([seguro_(p.nome), zap_(p.celular), seguro_(p.cidade), p.direcao || 'preencher na aba Cidades']); });
+  if (!s.semCarona.length) linha(['Ninguém.']);
+  linha(['']);
+  linha(['Oferecem carona (' + s.ofertas.length + ')']);
+  linha(['Nome', 'WhatsApp', 'Sai de', 'Direção', 'Lugares', 'Lugares que sobram']);
+  s.ofertas.forEach(function (o) { linha([seguro_(o.nome), zap_(o.celular), seguro_(o.cidade), o.direcao || 'preencher na aba Cidades', o.lugares, o.sobra]); });
+  if (!s.ofertas.length) linha(['Ninguém ofereceu ainda.']);
+  linha(['']);
+  linha(['Dica: na aba Cidades, escreva a mesma Direção para cidades que ficam no mesmo caminho até o Céu (ex.: "Chapecó" e "Xaxim" = "Lado de Chapecó"). Assim o sistema sugere carona entre elas.']);
+  aba.getRange(1, 1, L.length, 7).setValues(L);
+}
+
+function textoCaronas_(c) {
+  var s = sugestoesCarona_(c);
+  var t = 'Caronas para ' + c.titulo + ' (' + diaTexto_(c.data) + ')\n\n';
+  t += 'SUGESTÕES (' + s.pares.length + ')\n';
+  s.pares.forEach(function (x) {
+    t += '- ' + x.precisa.nome + ' (' + x.precisa.cidade + ') precisa de carona. ' + x.leva.nome + ' (' + x.leva.cidade + ') pode levar. Motivo: ' + x.motivo + '.\n' +
+      '  ' + x.precisa.nome.split(' ')[0] + ': ' + zap_(x.precisa.celular) + '\n  ' + x.leva.nome.split(' ')[0] + ': ' + zap_(x.leva.celular) + '\n';
+  });
+  if (!s.pares.length) t += 'Nenhuma ainda.\n';
+  t += '\nAINDA SEM CARONA (' + s.semCarona.length + ')\n';
+  s.semCarona.forEach(function (p) { t += '- ' + p.nome + ' (' + p.cidade + (p.direcao ? ', ' + p.direcao : '') + '): ' + zap_(p.celular) + '\n'; });
+  if (!s.semCarona.length) t += 'Ninguém.\n';
+  t += '\nOFERECEM CARONA (' + s.ofertas.length + ')\n';
+  s.ofertas.forEach(function (o) { t += '- ' + o.nome + ' (' + o.cidade + '): ' + o.sobra + ' de ' + o.lugares + ' lugar(es) sobrando. ' + zap_(o.celular) + '\n'; });
+  if (!s.ofertas.length) t += 'Ninguém.\n';
+  t += '\nTodos marcaram na inscrição que a equipe pode passar o WhatsApp para combinar a carona. A aba Caronas da planilha tem o mesmo quadro, atualizado de hora em hora.\n';
+  return { texto: t, total: s.pares.length + s.semCarona.length + s.ofertas.length, pares: s.pares.length, sem: s.semCarona.length };
+}
+
+/** Segunda-feira, a partir da HORA_AVISO, do dia em que abre a inscrição até a semana do trabalho. Uma vez por segunda. */
+function deveEnviarCaronas_(c, agora, hora, hoje) {
+  if (Utilities.formatDate(agora, TZ, 'u') !== '1') return false;
+  if (hora < Number(config_().HORA_AVISO)) return false;
+  if (hoje < c.abre || agora >= c.prazo) return false;
+  return PropertiesService.getScriptProperties().getProperty('caronas-' + c.id) !== hoje;
+}
+
+function enviarCaronas_(c) {
+  var cfg = config_();
+  var q = textoCaronas_(c);
+  PropertiesService.getScriptProperties().setProperty('caronas-' + c.id, diaIso_(agora_()));
+  if (!q.total) return false;
+  MailApp.sendEmail({
+    to: cfg.EMAILS_CARONA || cfg.EMAILS_EQUIPE,
+    subject: 'Céu · caronas · ' + c.titulo + ' · ' + q.pares + ' sugestões, ' + q.sem + ' sem carona',
+    body: 'Bom dia!\n\n' + q.texto
+  });
+  log_('caronas', c.id);
+  return true;
+}
+
+function enviarCaronasAgora() {
+  var c = proxima_();
+  if (!c) return 'Sem próxima cerimônia na agenda.';
+  atualizarCaronas();
+  return enviarCaronas_(c) ? 'Quadro de caronas enviado.' : 'Ninguém pediu ou ofereceu carona ainda.';
+}
+
 /* ================================= Painel ================================= */
 
 function atualizarPainel() {
@@ -590,6 +762,8 @@ function atualizarPainel() {
     ['Vão pernoitar', n.pernoite],
     ['Talvez pernoitem', n.talvez],
     ['Menores (termo)', n.termo],
+    ['Pedem carona', n.pedemCarona],
+    ['Oferecem carona', n.oferecemCarona],
     ['', ''],
     ['Atualizado em', Utilities.formatDate(agora_(), TZ, 'dd/MM/yyyy HH:mm')]
   ];
@@ -623,6 +797,12 @@ function planilha_() {
 }
 
 function aba_(nome) { return planilha_().getSheetByName(nome); }
+
+/** Acrescenta no cabeçalho as colunas novas que ainda não existem (planilhas instaladas antes). */
+function completaCabecalho_(a, cab) {
+  var atual = a.getRange(1, 1, 1, cab.length).getValues()[0];
+  for (var i = 0; i < cab.length; i++) if (!atual[i]) a.getRange(1, i + 1).setValue(cab[i]);
+}
 
 function criarAba_(ss, nome, cab) {
   var a = ss.getSheetByName(nome) || ss.insertSheet(nome);

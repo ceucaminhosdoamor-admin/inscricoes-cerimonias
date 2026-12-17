@@ -181,7 +181,7 @@
   function guardarLembranca(d) {
     try {
       var x = lerLembranca() || {};
-      ['nome', 'nascimento', 'celular'].forEach(function (k) { if (d[k]) x[k] = d[k]; });
+      ['nome', 'nascimento', 'celular', 'cidade'].forEach(function (k) { if (d[k]) x[k] = d[k]; });
       if (d.acao === 'inscrever') x.noCeu = d.jaConsagrou === 'sim' && d.consagrouNoCeu === 'sim' ? 'sim' : (x.noCeu || '');
       localStorage.setItem(CHAVE, JSON.stringify(x));
     } catch (e) { /* navegador sem localStorage: segue sem lembrar */ }
@@ -190,6 +190,7 @@
   (function preencher() {
     var x = lerLembranca();
     if (!x || !x.celular) return;
+    if (x.cidade && form.elements.cidade && !form.elements.cidade.value) form.elements.cidade.value = x.cidade;
     var campos = ['nome', 'nascimento', 'celular'].filter(function (k) { return x[k] && form.elements[k] && !form.elements[k].value; });
     if (!campos.length) return;
     campos.forEach(function (k) { form.elements[k].value = x[k]; });
@@ -202,6 +203,8 @@
       try { localStorage.removeItem(CHAVE); } catch (e) { /* nada */ }
       form.reset();
       if (campoCeu) campoCeu.hidden = true;
+      if (form.elements.cidade) form.elements.cidade.value = '';
+      mostraCarona();
       faixa.remove();
       var primeiro = form.elements.nome || form.elements.celular;
       if (primeiro) primeiro.focus();
@@ -210,6 +213,18 @@
     var antes = form.querySelector('.campo');
     if (antes) form.insertBefore(faixa, antes);
   })();
+
+  // Carona (opcional): cidade e autorização só para quem precisa ou oferece; lugares só para quem oferece.
+  function mostraCarona() {
+    var v = (form.querySelector('[name="carona"]:checked') || {}).value || '';
+    var pede = v === 'preciso' || v === 'ofereco';
+    [['campo-cidade', pede], ['campo-autoriza', pede], ['campo-lugares', v === 'ofereco']].forEach(function (x) {
+      var c = $(x[0]); if (!c) return;
+      c.hidden = !x[1];
+      if (!x[1]) Array.prototype.forEach.call(c.querySelectorAll('input[type=radio],input[type=checkbox]'), function (i) { i.checked = false; });
+    });
+  }
+  if (form.elements.carona) form.addEventListener('change', function (e) { if (e.target.name === 'carona') mostraCarona(); });
 
   function valor(nome) { var x = form.querySelector('[name="' + nome + '"]:checked') || form.elements[nome]; return x ? String(x.value || '').trim() : ''; }
   function mostrarErro(msg) { var e = $('erro'); if (!e) return; e.hidden = !msg; e.textContent = msg || ''; }
@@ -224,6 +239,11 @@
       if (!d.jaConsagrou) return 'Diga se já consagrou ayahuasca.';
       if (d.jaConsagrou === 'sim' && !d.consagrouNoCeu) return 'Diga se já consagrou no Céu Caminhos do Amor.';
       if (!d.pernoite) return 'Diga se pretende pernoitar.';
+      if (d.carona === 'preciso' || d.carona === 'ofereco') {
+        if (d.cidade.length < 2) return 'Para a carona, diga de qual cidade você sai.';
+        if (d.carona === 'ofereco' && !d.lugares) return 'Para a carona, diga quantos lugares sobram no carro.';
+        if (d.autorizaContato !== 'sim') return 'Para combinar a carona, marque que a equipe pode passar seu WhatsApp.';
+      }
     }
     return '';
   }
@@ -234,9 +254,15 @@
       acao: pagina === 'confirmar' ? 'confirmar' : 'inscrever',
       nome: valor('nome'), nascimento: valor('nascimento'), celular: valor('celular'),
       jaConsagrou: valor('jaConsagrou'), consagrouNoCeu: valor('consagrouNoCeu'), pernoite: valor('pernoite'),
+      carona: valor('carona'), cidade: '', lugares: '', autorizaContato: '',
       resposta: e.submitter ? e.submitter.value : 'vou',
       empresa: valor('empresa'), tempo: Date.now() - inicioForm
     };
+    if (d.carona === 'preciso' || d.carona === 'ofereco') {
+      d.cidade = valor('cidade');
+      d.autorizaContato = $('autoriza') && $('autoriza').checked ? 'sim' : '';
+      if (d.carona === 'ofereco') d.lugares = valor('lugares');
+    }
     var erro = validar(d);
     mostrarErro(erro);
     if (erro) return;
@@ -263,6 +289,8 @@
     if (d.acao === 'confirmar') return { ok: true, resposta: d.resposta === 'vou' ? 'Vou' : 'Não vou', msg: d.resposta === 'vou' ? 'Presença confirmada. Te esperamos ' + p.dataTexto + ', às 16h.' : 'Tudo certo, registramos que desta vez você não vem. Obrigado por avisar.' };
     var extra = [];
     if (d.jaConsagrou === 'nao' || d.consagrouNoCeu === 'nao') extra.push('Como é sua primeira vez no Céu, chegue 1 hora antes para preencher a ficha de anamnese e para a harmonização.');
+    if (d.carona === 'preciso') extra.push('Anotamos que você precisa de carona saindo de ' + d.cidade + '. Se acharmos alguém da sua região, a equipe chama você no WhatsApp.');
+    if (d.carona === 'ofereco') extra.push('Obrigado por oferecer carona saindo de ' + d.cidade + '. Se alguém da sua região precisar, a equipe chama você no WhatsApp.');
     return { ok: true, msg: 'Sua inscrição para ' + p.titulo + ' (' + p.dataTexto + ', às 16h) está registrada.', proximo: 'Na ' + p.segundaTexto + ', a equipe posta na Comunidade o link para confirmar. Confirme até ' + p.prazoTexto + '.', extra: extra, titulo: p.titulo, data: p.data };
   }
 

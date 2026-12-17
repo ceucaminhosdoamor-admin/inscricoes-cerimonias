@@ -18,7 +18,8 @@ ctx.instalar(); ctx.instalar();
 t('abas criadas', ['Agenda','Inscrições','Irmãos','Painel','Config','Log'].every(n => aba(n)));
 t('página vazia removida', !aba('Página1'));
 t('agenda sem duplicar', aba('Agenda').getLastRow() === 12, aba('Agenda').getLastRow());
-t('config sem duplicar', aba('Config').getLastRow() === 11);
+t('config sem duplicar', aba('Config').getLastRow() === 12, aba('Config').getLastRow());
+t('abas de carona criadas', aba('Caronas') && aba('Cidades') && aba('Cidades').getLastRow() === 1);
 t('um gatilho só', M.triggers.length === 1);
 
 // ---------- status antes de abrir ----------
@@ -140,6 +141,78 @@ quando('2027-02-07T04:00:00-03:00'); ctx.rotinaHoraria();
 t('backup só uma vez na semana', M.files.length === 1);
 st = JSON.parse(ctx.doGet({ parameter: { acao: 'status' } }).s);
 t('próxima vira março', st.proxima.id === '2027-03' && st.proxima.inscricoesAbertas, st.proxima);
+
+
+// ---------- caronas (abril: Força da Águia, 03/04/2027) ----------
+quando('2027-03-10T10:00:00-03:00');
+const cb = { ...base, jaConsagrou: 'sim', consagrouNoCeu: 'sim', pernoite: 'nao' };
+const insc = (o) => { M.cache = {}; return post({ ...cb, ...o }); };
+r = insc({ nome: 'Ana Precisa Silva', celular: '49991110001', carona: 'preciso', cidade: 'Chapecó - SC', autorizaContato: 'sim' });
+t('carona: pedido aceito', r.ok && r.extra.some(x => /precisa de carona saindo de Chapecó/.test(x)), r);
+r = insc({ nome: 'Bruno Leva Souza', celular: '49991110002', carona: 'ofereco', cidade: 'chapeco', lugares: '1', autorizaContato: 'sim' });
+t('carona: oferta aceita', r.ok && r.extra.some(x => /oferecer carona/.test(x)), r);
+r = insc({ nome: 'Carla Tambem Precisa', celular: '49991110003', carona: 'preciso', cidade: 'CHAPECÓ', autorizaContato: 'sim' });
+r = insc({ nome: 'Diego Xaxim Lima', celular: '49991110004', carona: 'ofereco', cidade: 'Xaxim', lugares: '3', autorizaContato: 'sim' });
+r = insc({ nome: 'Eva Floripa Rosa', celular: '48991110005', carona: 'preciso', cidade: 'Florianópolis', autorizaContato: 'sim' });
+r = insc({ nome: 'Fábio Vai Sozinho', celular: '49991110006', carona: 'tenho', cidade: 'Quilombo' });
+t('carona: "já tenho" não guarda cidade', r.ok && aba('Inscrições').rows.find(l => l[2] === 'Fábio Vai Sozinho')[13] === '');
+r = insc({ nome: 'Gil Sem Carona Info', celular: '49991110007' });
+t('carona: em branco continua valendo', r.ok, r);
+const recusaC = (o, re, nome) => { M.cache = {}; const x = post({ ...cb, nome: 'Teste Carona Recusa', celular: '49991119999', ...o }); t(nome, !x.ok && re.test(x.msg), x); };
+recusaC({ carona: 'preciso', autorizaContato: 'sim' }, /cidade/, 'carona: pedir sem cidade recusa');
+recusaC({ carona: 'ofereco', cidade: 'Chapecó', autorizaContato: 'sim' }, /lugares/, 'carona: oferecer sem lugares recusa');
+recusaC({ carona: 'preciso', cidade: 'Chapecó' }, /WhatsApp/, 'carona: sem autorização recusa');
+recusaC({ carona: 'preciso', cidade: '=HYPERLINK(1)', autorizaContato: 'sim' }, /cidade/, 'carona: cidade com fórmula recusa');
+t('carona: colunas gravadas', (() => { const l = aba('Inscrições').rows.find(x => x[2] === 'Bruno Leva Souza'); return l[12] === 'Ofereço' && l[13] === 'chapeco' && l[14] === 1 && l[15] === 'Sim'; })());
+t('carona: cidades sem repetir (Chapecó/chapeco/CHAPECÓ = 1)', aba('Cidades').rows.length === 4, aba('Cidades').rows.map(x => x[0]));
+t('carona: status do site sem carona', !/Chapec|carona/i.test(ctx.doGet({ parameter: { acao: 'status' } }).s));
+
+ctx.atualizarCaronas();
+let cr = aba('Caronas').rows.map(l => l.join(' | ')).join('\n');
+t('carona: Ana com Bruno (mesma cidade)', /Ana Precisa Silva \| https:\/\/wa\.me\/5549991110001 \| Chapecó - SC \| Bruno Leva Souza .*mesma cidade/.test(cr), cr);
+t('carona: Carla sem carona (Bruno lotou)', /Ainda sem carona \(2\)/.test(cr) && /Carla Tambem Precisa/.test(cr), cr);
+// equipe diz que Chapecó e Xaxim ficam na mesma direção
+aba('Cidades').rows.forEach(l => { if (/chapec|xaxim/i.test(l[0])) l[1] = 'Sul'; });
+ctx.atualizarCaronas();
+cr = aba('Caronas').rows.map(l => l.join(' | ')).join('\n');
+t('carona: Carla com Diego (mesma direção)', /Carla Tambem Precisa .*Diego Xaxim Lima .*mesma direção \(Sul\)/.test(cr), cr);
+t('carona: Eva segue sem carona', /Ainda sem carona \(1\)/.test(cr) && /Eva Floripa Rosa .*preencher na aba Cidades/.test(cr), cr);
+t('carona: lugares que sobram', /Diego Xaxim Lima \| https:\/\/wa\.me\/5549991110004 \| Xaxim \| Sul \| 3 \| 2/.test(cr), cr);
+ctx.atualizarPainel();
+t('carona: painel conta', aba('Painel').rows.some(l => l[0] === 'Pedem carona' && l[1] === 3) && aba('Painel').rows.some(l => l[0] === 'Oferecem carona' && l[1] === 2), aba('Painel').rows);
+
+// quem diz "não vou" sai do quadro
+quando('2027-03-29T10:00:00-03:00');
+M.cache = {};
+post({ acao: 'confirmar', celular: '49991110004', nascimento: cb.nascimento, resposta: 'nao', tempo: 5000 });
+ctx.atualizarCaronas();
+cr = aba('Caronas').rows.map(l => l.join(' | ')).join('\n');
+t('carona: "não vou" sai das sugestões', !/Diego Xaxim Lima/.test(cr) && /Ainda sem carona \(2\)/.test(cr), cr);
+
+// e-mail de caronas: segunda 9h, uma vez, separado do aviso
+const antes = M.mails.length;
+quando('2027-03-29T08:30:00-03:00'); ctx.rotinaHoraria();
+t('carona: sem e-mail antes das 9h', !M.mails.slice(antes).some(m => /caronas/.test(m.subject)));
+quando('2027-03-29T09:05:00-03:00'); ctx.rotinaHoraria();
+let mc = M.mails.slice(antes).filter(m => /caronas/.test(m.subject));
+t('carona: e-mail separado na segunda', mc.length === 1 && /Ana Precisa Silva/.test(mc[0].body) && /wa\.me\/5549991110001/.test(mc[0].body), mc.map(m => m.subject));
+t('carona: assunto com números', mc[0] && /1 sugestões, 2 sem carona/.test(mc[0].subject), mc[0] && mc[0].subject);
+quando('2027-03-29T10:05:00-03:00'); ctx.rotinaHoraria();
+t('carona: e-mail só uma vez na segunda', M.mails.slice(antes).filter(m => /caronas/.test(m.subject)).length === 1);
+quando('2027-03-30T09:05:00-03:00'); ctx.rotinaHoraria();
+t('carona: terça não manda', M.mails.slice(antes).filter(m => /caronas/.test(m.subject)).length === 1);
+quando('2027-03-22T09:05:00-03:00'); ctx.rotinaHoraria();
+t('carona: segunda anterior também manda (inscrição aberta)', M.mails.slice(antes).filter(m => /caronas/.test(m.subject)).length === 2);
+t('carona: lista do dia continua sem celulares', !/4999111/.test(ctx.htmlLista_(ctx.proxima_())));
+// mesma cidade tem prioridade sobre mesma direção, mesmo para quem se inscreveu depois
+quando('2027-04-10T10:00:00-03:00');
+r = insc({ nome: 'Pedro Direcao Primeiro', celular: '49991120001', carona: 'preciso', cidade: 'Xaxim', autorizaContato: 'sim' });
+r = insc({ nome: 'Rita Leva Chapeco', celular: '49991120002', carona: 'ofereco', cidade: 'Chapecó', lugares: '1', autorizaContato: 'sim' });
+r = insc({ nome: 'Saulo Mesma Cidade', celular: '49991120003', carona: 'preciso', cidade: 'Chapecó', autorizaContato: 'sim' });
+ctx.atualizarCaronas();
+cr = aba('Caronas').rows.map(l => l.join(' | ')).join('\n');
+t('carona: mesma cidade vem antes da direção', /Saulo Mesma Cidade .*Rita Leva Chapeco .*mesma cidade/.test(cr) && /Ainda sem carona \(1\)/.test(cr) && /Pedro Direcao Primeiro/.test(cr), cr);
+t('carona: chave da cidade', ctx.chaveCidade_("São Miguel d'Oeste/SC") === 'sao miguel d oeste' && ctx.chaveCidade_('Chapecó (SC)') === 'chapeco', ctx.chaveCidade_('Chapecó (SC)'));
 
 // ---------- robustez ----------
 t('json inválido', JSON.parse(ctx.doPost({ postData: { contents: '{x' } }).s).ok === false);

@@ -151,6 +151,14 @@ ul.levar li::before{content:"";position:absolute;left:0;top:.55em;width:12px;hei
 fieldset.campo{border:0;margin:0;padding:0;min-width:0}
 .opcoes{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
 .opcoes.tres{grid-template-columns:repeat(3,minmax(0,1fr))}
+.opcoes.quatro{grid-template-columns:repeat(4,minmax(0,1fr))}
+.opcoes.empilha{grid-template-columns:1fr}
+.opcoes.quatro label{text-align:center;line-height:1.15;padding:0 4px}
+.opcional{font-weight:400;color:var(--terra-suave)}
+.campo.carona .ajuda{margin:-2px 0 2px}
+.campo.marcar label{display:flex;gap:12px;align-items:flex-start;font-weight:400;cursor:pointer;min-height:44px}
+.campo.marcar input{flex:none;width:24px;height:24px;margin:2px 0 0;accent-color:var(--noite)}
+.campo.marcar input:focus-visible{outline:3px solid var(--ceu);outline-offset:2px}
 .opcoes label{position:relative;display:flex;align-items:center;justify-content:center;min-height:52px;border:1.5px solid var(--linha);border-radius:var(--r-campo);font-weight:500;cursor:pointer;background:var(--papel);transition:background-color .15s ease,color .15s ease,border-color .15s ease}
 .opcoes label:hover{border-color:var(--ceu-fundo)}
 .opcoes input{position:absolute;opacity:0;inset:0;cursor:pointer}

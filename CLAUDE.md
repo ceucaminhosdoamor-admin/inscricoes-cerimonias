@@ -29,7 +29,7 @@ Antes: Google Forms → número adicionado num grupo de WhatsApp criado todo mê
 ## O que foi decidido (não mude sem falar com o Vítão)
 
 1. **O digital cuida só da logística antes do dia. O ritual continua no papel.** A ficha de anamnese física, a assinatura no verso a cada trabalho (compromisso legal do Instituto), o termo do menor grampeado na ficha, a pulseirinha e as conversas com os novos ficam exatamente como são. Nunca proponha digitalizar a ficha de anamnese ou a assinatura.
-2. **Inscrição curta, sem dados de saúde.** Campos: nome completo, data de nascimento, celular, já consagrou ayahuasca (sim/não), se sim: foi no Céu (sim/não), pretende pernoitar (sim/não/talvez).
+2. **Inscrição curta, sem dados de saúde.** Campos: nome completo, data de nascimento, celular, já consagrou ayahuasca (sim/não), se sim: foi no Céu (sim/não), pretende pernoitar (sim/não/talvez). **Carona (opcional, aprovado pelo Vítão em 17/12/2026):** preciso / posso dar / já tenho como ir; quem precisa ou oferece informa a cidade de saída, marca a autorização para a equipe passar o WhatsApp e, se oferece, os lugares (1 a 4).
 3. **Pulseira = quem nunca consagrou ayahuasca.** Ficha nova = primeira vez no Céu (nunca consagrou OU consagrou só em outro lugar).
 4. **Idade:** mínimo 16. Com 16 e 17, aceita e avisa do termo (assinado e reconhecido em cartório pelos responsáveis, um deles acompanha). Base: Resolução CONAD nº 1, cap. 4, item 8.
 5. **Confirmação:** na segunda da semana do trabalho a equipe posta UM aviso na Comunidade Família Céu (WhatsApp, canal só de avisos) com o link `/confirmar`. Prazo: **quinta às 20h**. Inscrição feita a partir da segunda já conta como confirmada. Depois do prazo, inscrição e confirmação fecham ("fale com a equipe no privado").
@@ -50,7 +50,7 @@ site/config.js               ÚNICO arquivo que a equipe edita: API, link da Com
 site/styles.css              identidade do Céu
 site/netlify.toml            cabeçalhos de segurança (CSP etc.) e /confirmar
 testes/mock-google.js        simulação dos serviços do Google
-testes/teste.js              66 testes do backend: node testes/teste.js
+testes/teste.js              94 testes do backend: node testes/teste.js
 testes/servidor-local.js     roda o backend localmente para testar o site de ponta a ponta
 docs/GUIA-INSTALACAO.md      passo a passo para o Vítão
 docs/CHECKLIST-TESTE.md      teste com a equipe antes de lançar
@@ -68,6 +68,12 @@ BRIEFING.md                  plano detalhado de melhorias para a próxima sessã
 | Painel | números da próxima cerimônia, reescrito pelo script |
 | Config | chave/valor editável pela equipe |
 | Log | erros e eventos, sem dados pessoais |
+| Caronas | reescrita de hora em hora: sugestões de quem leva quem (1º mesma cidade, 2º mesma direção), quem ficou sem carona e quem oferece |
+| Cidades | uma linha por cidade de saída; a equipe preenche a coluna Direção (cidades no mesmo caminho = mesma direção) |
+
+Inscrições ganhou 4 colunas no fim: Carona, Cidade de saída, Lugares no carro, Pode passar o contato. O quadro de caronas vai por e-mail toda segunda às HORA_AVISO, enquanto a inscrição está aberta, para EMAILS_CARONA (vazio = EMAILS_EQUIPE). A lista do dia continua sem celulares.
+
+**Lembrança no aparelho (aprovado em 17/12/2026):** depois de uma inscrição ou confirmação com sucesso, o site guarda em `localStorage` (`ceu-inscricao`) nome, nascimento, celular e cidade de saída, e preenche da próxima vez com a faixa "Que bom te ver de novo" + "Não é você? Limpar". "Já consagrou" só volta marcado se foi "Sim, no Céu". Pernoite e carona nunca são lembrados.
 
 Celular é gravado só com dígitos (11), datas como texto `aaaa-mm-dd`. Fuso fixo -03:00 (Brasil sem horário de verão).
 
@@ -112,6 +118,7 @@ A fonte oficial é a aba Agenda. `site/config.js` tem uma cópia só para o modo
 - [ ] Link de convite da Comunidade.
 - [ ] Quem da equipe recebe os e-mails (EMAILS_EQUIPE).
 - [ ] Data de abertura da primeira inscrição (hoje 11/01/2027).
+- [ ] Comunidade: por agora focada nas cerimônias; cursos e eventos entram de vez em quando no canal de Avisos (máx. 1 ou 2 posts por semana). Decidido com o Vítão em 17/12/2026.
 - [ ] Domínio próprio (.com.br) é opcional, para depois.
 
 ## Como trabalhar neste projeto
