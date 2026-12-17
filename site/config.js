@@ -1,7 +1,7 @@
 // Configuração do site do Céu. Edite só este arquivo.
 window.CEU = {
   // URL do app da Web do Apps Script (termina em /exec). Vazio = modo prévia: nada é enviado.
-  API: '',
+  API: 'https://script.google.com/macros/s/AKfycbxXA8IaH3rw3mcqaF3fc3BbofH6LVe22okEmPWzNy3udpBljxkh46pNrpcnsP_gYvmb/exec',
 
   // Link de convite da Comunidade Céu Caminhos do Amor no WhatsApp.
   COMUNIDADE: 'https://chat.whatsapp.com/DWF8UlRUFAPG60qy7mI3gd',
