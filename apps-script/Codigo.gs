@@ -489,9 +489,9 @@ function enviarAviso_(c) {
   var n = contagem_(c.id);
   MailApp.sendEmail({
     to: cfg.EMAILS_EQUIPE,
-    subject: 'Céu · aviso para postar na Comunidade · ' + c.titulo,
+    subject: 'Céu · aviso para postar no grupo Cerimônias · ' + c.titulo,
     body: 'Bom dia, equipe!\n\nHoje abre a confirmação de ' + c.titulo + '. Até agora são ' + n.inscritos + ' inscritos.\n\n' +
-      'Copie o texto abaixo e poste no canal de avisos da Comunidade Família Céu:\n\n' +
+      'Copie o texto abaixo e poste no grupo Cerimônias da Comunidade Céu Caminhos do Amor:\n\n' +
       '----------------------------------------\n' + textoAviso_(c) + '\n----------------------------------------\n'
   });
   marcaAgenda_(c, 5, Utilities.formatDate(agora_(), TZ, 'yyyy-MM-dd HH:mm'));
