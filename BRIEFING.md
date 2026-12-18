@@ -33,7 +33,7 @@
 - **A solução que já foi construída:**
   - um site estático no Netlify, com inscrição curta e confirmação de presença;
   - um Google Apps Script com uma planilha como banco, na conta `ceucaminhosdoamor@gmail.com`;
-  - automações: aviso pronto para a Comunidade na segunda, lista do dia em PDF na quinta às 20h, painel e backup semanal;
+  - automações: aviso pronto para a Comunidade na segunda, lista do dia em PDF no sábado às 9h (prazo mudou em 18/12/2026), painel e backup semanal;
   - uma Comunidade fixa no WhatsApp no lugar do grupo mensal.
 - **O ritual continua no papel:** a ficha de anamnese, a assinatura no verso a cada trabalho, o termo do menor, a pulseirinha e a conversa com os novos.
 
@@ -95,7 +95,7 @@ ceu-cerimonias/
    - Inscrição feita a partir da segunda da semana já entra como "Vou".
 4. **Segunda da semana do trabalho, às 9h** (`rotinaHoraria`): um e-mail chega para `EMAILS_EQUIPE` com o texto pronto para postar no canal de avisos da Comunidade, incluindo o link `/confirmar`.
 5. **Confirmação** (`POST acao=confirmar`): celular + data de nascimento precisam bater com a inscrição. A resposta é "Vou" ou "Não vou" e pode ser trocada até o prazo.
-6. **Quinta às 20h:** fecham inscrição e confirmação. A lista do dia sai em PDF (HTML → PDF pelo `Utilities.getAs`) e vai por e-mail, com os totais: confirmados, 1ª vez no Céu (ficha nova), nunca consagraram (pulseira), pernoite, menores (termo), sem resposta e "não vou".
+6. **Sábado às 9h (antes: quinta às 20h):** fecham inscrição e confirmação. A lista do dia sai em PDF (HTML → PDF pelo `Utilities.getAs`) e vai por e-mail, com os totais: confirmados, 1ª vez no Céu (ficha nova), nunca consagraram (pulseira), pernoite, menores (termo), sem resposta e "não vou".
 7. **De hora em hora:** o painel é atualizado. **Domingo:** backup da planilha numa pasta do Drive, guardando as 8 últimas cópias.
 8. **Sábado:** nada de digital. A ficha, a assinatura, a pulseira e a conversa acontecem como sempre.
 
@@ -121,7 +121,7 @@ ceu-cerimonias/
 2. A inscrição tem **exatamente os 6 campos** da seção 2.3. Nada de saúde ou medicação no digital.
 3. A **pulseira** é para quem nunca consagrou ayahuasca. A **ficha nova** é para quem vem ao Céu pela primeira vez.
 4. A idade mínima é 16, e com 16 e 17 é preciso o termo (Resolução CONAD nº 1, cap. 4, item 8).
-5. A confirmação vai até **quinta às 20h**. Inscrição feita na semana já conta como confirmada. Depois do prazo, tudo fecha.
+5. A confirmação vai até **sábado às 9h** (antes: quinta às 20h). Inscrição feita na semana já conta como confirmada. Depois do prazo, tudo fecha.
 6. A contribuição é **R$ 150,00 em espécie**, sem pagamento antecipado.
 7. A pilha é **Netlify + Apps Script + planilha**, com custo zero. O Vercel foi descartado porque o plano grátis é só para uso pessoal e não comercial.
 8. A Comunidade fixa no WhatsApp substitui o grupo mensal (falta o ok final dos padrinhos).

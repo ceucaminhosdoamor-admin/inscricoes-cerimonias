@@ -16,7 +16,7 @@ Leva uns 30 minutos. Faça tudo **logado na conta ceucaminhosdoamor@gmail.com**.
 5. Salve. No topo, escolha a função **instalar** e clique em **Executar**. O Google vai pedir autorização: aceite com a conta do Céu. (Aparece um aviso de "app não verificado": clique em Avançado > Acessar. É o script de vocês mesmos.)
 6. Volte para a planilha e confira as abas: Agenda, Inscrições, Irmãos, Painel, Config e Log. Aparece também o menu **Céu** no topo.
 7. Na aba **Config**, preencha:
-   - `EMAILS_EQUIPE`: os e-mails que recebem o aviso da segunda e a lista da quinta, separados por vírgula.
+   - `EMAILS_EQUIPE`: os e-mails que recebem o aviso da segunda e a lista do dia, separados por vírgula.
    - `VALOR_CONTRIBUICAO`: já vem como `R$ 150,00`. Mude aqui se o valor mudar.
    - `SITE_URL`: deixe como está até a Parte 2.
 8. Na aba **Agenda**, confira as datas. A coluna "Abre inscrições" da primeira (Abertura de Portais) está em 10/01/2027 (domingo). As outras abrem sozinhas no dia seguinte à cerimônia anterior.
@@ -55,8 +55,8 @@ Siga `docs/CHECKLIST-TESTE.md`. Só troque o link da bio depois de passar em tud
 |---|---|---|
 | Dia seguinte à cerimônia | Abre a inscrição da próxima | Nada |
 | Segunda da semana do trabalho, 9h | Chega um e-mail com o texto do aviso pronto | Copia e posta no canal de avisos da Comunidade |
-| Até quinta, 20h | Confirmações caem na planilha; o Painel se atualiza de hora em hora | Acompanha pelo Painel, se quiser |
-| Quinta, 20h | Fecha inscrições e confirmações; chega no e-mail a lista do dia em PDF | Imprime a lista |
+| Até sábado, 9h | Confirmações caem na planilha; o Painel se atualiza de hora em hora | Acompanha pelo Painel, se quiser |
+| Sábado, 9h | Fecha inscrições e confirmações; chega no e-mail a lista do dia em PDF | Imprime a lista |
 | Sábado | Nada | Ficha, assinatura, pulseira e conversa com os novos, como sempre |
 | Todo domingo | Backup da planilha numa pasta do Drive | Nada |
 

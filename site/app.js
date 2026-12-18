@@ -67,7 +67,7 @@
     var prox = null;
     for (var i = 0; i < ag.length; i++) if (ag[i].data >= hoje) { prox = ag[i]; break; }
     var s = { agenda: ag, valor: C.VALOR, inicio: '16:00', previa: true };
-    if (prox) s.proxima = { titulo: prox.titulo, data: prox.data, dataTexto: diaTexto(prox.data), inscricoesAbertas: true, confirmacaoAberta: true, encerradas: false, prazoTexto: diaTexto(somaDias(prox.data, -2)) + ', às 20h', segundaTexto: diaTexto(somaDias(prox.data, -5)) };
+    if (prox) s.proxima = { titulo: prox.titulo, data: prox.data, dataTexto: diaTexto(prox.data), inscricoesAbertas: true, confirmacaoAberta: true, encerradas: false, prazoTexto: diaTexto(prox.data) + ', às 9h', segundaTexto: diaTexto(somaDias(prox.data, -5)) };
     return s;
   }
 

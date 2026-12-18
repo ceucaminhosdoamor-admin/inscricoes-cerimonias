@@ -37,7 +37,7 @@ t('recusa antes de abrir', !r.ok && /abrem/.test(r.msg), r);
 quando('2027-01-15T10:00:00-03:00');
 r = post(base);
 t('inscrição ok', r.ok, r);
-t('mensagem cita segunda e prazo', /segunda, 1 de fevereiro/.test(r.proximo) && /quinta, 4 de fevereiro/.test(r.proximo), r.proximo);
+t('mensagem cita segunda e prazo', /segunda, 1 de fevereiro/.test(r.proximo) && /sábado, 6 de fevereiro, às 9h/.test(r.proximo), r.proximo);
 t('primeira vez no Céu avisa da ficha', r.extra.some(x => /ficha de anamnese/.test(x)));
 let ins = aba('Inscrições').rows;
 t('uma linha', ins.length === 2);
@@ -129,9 +129,9 @@ t('inscrição na semana confirmada', r.ok && r.confirmada, r);
 t('linha com Vou', aba('Inscrições').rows.find(l => l[2] === 'João Batista Lima')[9] === 'Vou');
 
 // ---------- prazo e lista ----------
-quando('2027-02-04T19:59:00-03:00'); ctx.rotinaHoraria();
-t('lista não sai antes das 20h', M.mails.length === 1);
-quando('2027-02-04T20:05:00-03:00');
+quando('2027-02-06T08:59:00-03:00'); ctx.rotinaHoraria();
+t('lista não sai antes das 9h do sábado', M.mails.length === 1);
+quando('2027-02-06T09:05:00-03:00');
 r = post({ ...base, celular: '49999990005', nome: 'Carla Dias Souza' });
 t('inscrição fecha no prazo', !r.ok && /fecharam/.test(r.msg), r);
 r = post({ acao: 'confirmar', celular: '49998124470', nascimento: '14/03/1994', resposta: 'nao', tempo: 5000 });
@@ -145,7 +145,7 @@ t('pulseira marcada', /Não · pulseira/.test(html));
 t('termo marcado', /16 anos · termo/.test(html));
 t('sem resposta listados', /Inscritos sem resposta \(1\)/.test(html), html.match(/sem resposta \(\d+\)/));
 t('lista sem celulares', !/4999/.test(html));
-quando('2027-02-04T21:05:00-03:00'); ctx.rotinaHoraria();
+quando('2027-02-06T10:05:00-03:00'); ctx.rotinaHoraria();
 t('lista só uma vez', M.mails.length === 2);
 t('painel atualizado', aba('Painel').rows.some(l => l[0] === 'Confirmaram que vêm' && l[1] === 3), aba('Painel').rows);
 
@@ -164,22 +164,22 @@ quando('2027-01-15T10:00:00-03:00');
 {
   const cfg = aba('Config'), ag = aba('Agenda'), insc = aba('Inscrições');
   const linhaCfg = k => cfg.rows.find(l => l[0] === k);
-  const salvos = { HORA_INICIO: linhaCfg('HORA_INICIO')[1], HORA_PRAZO: linhaCfg('HORA_PRAZO')[1], id: ag.rows[1][0], insc: insc.rows.map(l => l.slice()) };
+  const salvos = { HORA_INICIO: linhaCfg('HORA_INICIO')[1], PRAZO_HORA: linhaCfg('PRAZO_HORA')[1], id: ag.rows[1][0], insc: insc.rows.map(l => l.slice()) };
   linhaCfg('HORA_INICIO')[1] = new Date('1899-12-30T19:00:00Z'); // 16:00 no fuso do script
-  linhaCfg('HORA_PRAZO')[1] = new Date('1899-12-30T23:00:00Z'); // 20:00
+  linhaCfg('PRAZO_HORA')[1] = new Date('1899-12-30T12:00:00Z'); // 09:00
   ag.rows[1][0] = new Date('2027-02-01T03:00:00Z');             // "2027-02" virou data
   insc.rows.forEach((l, i) => { if (i > 0 && l[1] === '2027-02') l[1] = new Date('2027-02-01T03:00:00Z'); });
   ctx._cfg = null;
   const s2 = JSON.parse(ctx.doGet({ parameter: { acao: 'status' } }).s);
   t('planilha real: início continua 16:00', s2.inicio === '16:00', s2.inicio);
-  t('planilha real: prazo diz 20h', /às 20h$/.test(s2.proxima.prazoTexto), s2.proxima.prazoTexto);
+  t('planilha real: prazo diz 9h', /às 9h$/.test(s2.proxima.prazoTexto), s2.proxima.prazoTexto);
   t('planilha real: id volta a 2027-02', s2.proxima.id === '2027-02', s2.proxima.id);
   t('planilha real: inscrições da cerimônia ainda são achadas', ctx.contagem_('2027-02').inscritos >= 3, ctx.contagem_('2027-02'));
   M.cache = {};
   const rr = post({ ...base, nome: 'Teresa Cristina Alves', celular: '49991130001', pernoite: 'sim' });
   t('planilha real: inscrição funciona', rr.ok && /às 16h/.test(rr.msg), rr);
   // volta ao normal para não afetar os testes seguintes
-  linhaCfg('HORA_INICIO')[1] = salvos.HORA_INICIO; linhaCfg('HORA_PRAZO')[1] = salvos.HORA_PRAZO; ag.rows[1][0] = salvos.id; ctx._cfg = null;
+  linhaCfg('HORA_INICIO')[1] = salvos.HORA_INICIO; linhaCfg('PRAZO_HORA')[1] = salvos.PRAZO_HORA; ag.rows[1][0] = salvos.id; ctx._cfg = null;
   insc.rows.forEach(l => { if (Object.prototype.toString.call(l[1]) === '[object Date]') l[1] = '2027-02'; });
 }
 

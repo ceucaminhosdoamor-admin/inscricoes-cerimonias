@@ -7,7 +7,7 @@
  *  - recebe inscrições e confirmações do site (doPost)
  *  - informa ao site qual é a próxima cerimônia (doGet ?acao=status), sem dados pessoais
  *  - toda hora (rotinaHoraria): atualiza o Painel, manda o aviso da segunda para a equipe,
- *    fecha a lista na quinta às 20h e envia o PDF por e-mail, e faz o backup semanal
+ *    fecha a lista no sábado às 9h e envia o PDF por e-mail, e faz o backup semanal
  *
  * Regras de segurança:
  *  - o site nunca recebe dados de ninguém de volta
@@ -41,11 +41,11 @@ var CAB = {
 };
 
 var CONFIG_PADRAO = [
-  ['EMAILS_EQUIPE', 'ceucaminhosdoamor@gmail.com', 'Quem recebe o aviso da segunda e a lista da quinta. Separe vários e-mails por vírgula.'],
+  ['EMAILS_EQUIPE', 'ceucaminhosdoamor@gmail.com', 'Quem recebe o aviso da segunda e a lista do dia. Separe vários e-mails por vírgula.'],
   ['SITE_URL', 'https://ceucaminhosdoamor.netlify.app', 'Endereço do site, usado no texto do aviso.'],
   ['VALOR_CONTRIBUICAO', 'R$ 150,00', 'Valor de troca, como aparece no site. Ex.: R$ 150,00'],
   ['HORA_INICIO', '16:00', 'Horário de início das cerimônias.'],
-  ['HORA_PRAZO', '20:00', 'Horário do prazo de confirmação na quinta.'],
+  ['PRAZO_HORA', '09:00', 'Prazo de inscrição e confirmação: horário no sábado da cerimônia (sai a lista do dia nessa hora).'],
   ['HORA_AVISO', '9', 'Hora (0 a 23) em que o aviso da segunda é enviado para a equipe.'],
   ['IDADE_MINIMA', '16', 'Abaixo disso a inscrição é recusada.'],
   ['IDADE_TERMO', '18', 'Abaixo disso a pessoa precisa do termo assinado pelos responsáveis.'],
@@ -346,7 +346,7 @@ function corpoPainel_() {
   var espera = inscritosDe_(c.id).filter(function (p) { return p.resposta === 'Aguardando'; });
   var estado = agora < c.abreEm ? 'Inscrições abrem ' + diaTexto_(c.abre)
     : agora >= c.prazo ? 'Inscrições e confirmações encerradas'
-    : agora >= c.confirmaDesde ? 'Confirmação aberta até ' + diaTexto_(c.quinta) + ' às ' + cfg.HORA_PRAZO.replace(':00', 'h')
+    : agora >= c.confirmaDesde ? 'Confirmação aberta até ' + diaTexto_(c.limite) + ' às ' + horaTxt_(config_().PRAZO_HORA)
     : 'Inscrições abertas · confirmação abre ' + diaTexto_(c.segunda);
   var h = '<div class="topo"><img class="logo" alt="Céu Caminhos do Amor" src="data:image/png;base64,' + LOGO_PAINEL + '"><div class="marca">Céu Caminhos do Amor · Painel</div><h1>' + esc_(c.titulo) + '</h1><div class="data">' + esc_(diaTexto_(c.data)) + ' · ' + esc_(cfg.HORA_INICIO.replace(':00', 'h')) + '</div><span class="pilula">' + esc_(estado) + '</span></div>';
   var card = function (v, t, g) { return '<div class="card' + (g ? ' grande' : '') + '"><b>' + v + '</b><span>' + esc_(t) + '</span></div>'; };
@@ -453,6 +453,9 @@ function diaTexto_(diaIso) {
   return SEMANA[dow] + ', ' + p[2] + ' de ' + MESES[p[1] - 1];
 }
 
+/** '09:00' -> '9h', '20:30' -> '20h30'. */
+function horaTxt_(h) { var p = String(h).split(':'); return Number(p[0]) + 'h' + (Number(p[1] || 0) ? p[1] : ''); }
+
 function diaCurto_(diaIso) { var p = diaIso.split('-'); return p[2] + '/' + p[1]; }
 
 /** Todas as cerimônias da agenda, com as janelas calculadas. */
@@ -472,8 +475,8 @@ function agenda_() {
     c.abreEm = instante_(c.abre, '00:00');
     c.segunda = somaDias_(c.data, -5);
     c.confirmaDesde = instante_(c.segunda, '00:00');
-    c.quinta = somaDias_(c.data, -2);
-    c.prazo = instante_(c.quinta, cfg.HORA_PRAZO);
+    c.limite = c.data; // o prazo é no próprio sábado da cerimônia
+    c.prazo = instante_(c.limite, cfg.PRAZO_HORA);
   });
   return lista;
 }
@@ -502,7 +505,7 @@ function status_() {
       abreTexto: diaTexto_(c.abre),
       confirmacaoAberta: agora >= c.confirmaDesde && agora < c.prazo,
       segundaTexto: diaTexto_(c.segunda),
-      prazoTexto: diaTexto_(c.quinta) + ', às ' + cfg.HORA_PRAZO.replace(':00', 'h')
+      prazoTexto: diaTexto_(c.limite) + ', às ' + horaTxt_(config_().PRAZO_HORA)
     };
   }
   cache.put('status', JSON.stringify(r), 300);
@@ -648,7 +651,7 @@ function inscrever_(dados) {
   var msg = 'Sua inscrição para ' + c.titulo + ' (' + diaTexto_(c.data) + ', às ' + cfg.HORA_INICIO.replace(':00', 'h') + ') está registrada.';
   var proximo = naSemana
     ? 'Como já estamos na semana do trabalho, sua presença ficou confirmada.'
-    : 'Na ' + diaTexto_(c.segunda) + ', o Céu posta no grupo Cerimônias o link para confirmar. Confirme até ' + diaTexto_(c.quinta) + ', às ' + cfg.HORA_PRAZO.replace(':00', 'h') + '.';
+    : 'Na ' + diaTexto_(c.segunda) + ', o Céu posta no grupo Cerimônias o link para confirmar. Confirme até ' + diaTexto_(c.limite) + ', às ' + horaTxt_(config_().PRAZO_HORA) + '.';
   var extra = [];
   if (jaConsagrou === 'Não' || noCeu === 'Não') extra.push('Como é sua primeira vez no Céu, chegue 1 hora antes para preencher a ficha de anamnese e para a harmonização.');
   if (carona === 'Preciso') extra.push('Anotamos que você precisa de carona saindo de ' + cidade + '. Se acharmos alguém da sua região, o Céu chama você no WhatsApp.');
@@ -772,7 +775,7 @@ function marcaAgenda_(c, coluna, valor) { aba_(ABAS.AGENDA).getRange(c.linha, co
 function textoAviso_(c) {
   var cfg = config_();
   return 'Irmãos, a ' + c.titulo + ' é neste sábado, ' + diaCurto_(c.data) + ', às ' + cfg.HORA_INICIO.replace(':00', 'h') + '.\n\n' +
-    'Quem se inscreveu, confirme até ' + diaTexto_(c.quinta) + ', às ' + cfg.HORA_PRAZO.replace(':00', 'h') + ', pelo link:\n' +
+    'Quem se inscreveu, confirme até ' + diaTexto_(c.limite) + ', às ' + horaTxt_(config_().PRAZO_HORA) + ', pelo link:\n' +
     cfg.SITE_URL.replace(/\/$/, '') + '/confirmar\n\n' +
     'Ainda não se inscreveu? A inscrição é pelo mesmo site, até o prazo.\n\n' +
     'Aho Mitakuye Oyasin';
@@ -1080,7 +1083,7 @@ function atualizarPainel() {
   var linhas = [
     ['Próxima cerimônia', c.titulo],
     ['Data', diaTexto_(c.data)],
-    ['Prazo de confirmação', diaTexto_(c.quinta) + ', ' + config_().HORA_PRAZO],
+    ['Prazo de confirmação', diaTexto_(c.limite) + ', ' + horaTxt_(config_().PRAZO_HORA)],
     ['', ''],
     ['Inscritos', n.inscritos],
     ['Confirmaram que vêm', n.vou],
