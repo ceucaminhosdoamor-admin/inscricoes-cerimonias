@@ -297,6 +297,9 @@ t('caronas: msg do motorista leva o contato de quem precisa', /^Olá, Rita!/.tes
 t('caronas: msg de quem precisa leva o contato do motorista', /^Olá, Saulo!/.test(mm.passageiro) && /Rita Leva ofereceu carona saindo de Chapecó/.test(mm.passageiro) && /\(49\) 9 9112-0002/.test(mm.passageiro) && !/equipe/i.test(mm.motorista + mm.passageiro), mm.passageiro);
 const mm2 = ctx.msgsCarona_(cx0, { nome: 'Rita', cidade: 'Chapecó', celular: '49991120002' }, { nome: 'Saulo', cidade: 'chapeco', celular: '49991120003' }, 'mesma cidade');
 t('caronas: mesma cidade diz "também saindo de"', /também saindo de chapeco/.test(mm2.motorista) && /também saindo de Chapecó/.test(mm2.passageiro), mm2.motorista);
+const sc = ctx.sugestoesCarona_(ctx.proxima_());
+const ord = a => a.every((x, i) => i === 0 || a[i - 1].localeCompare(x, 'pt-BR', { sensitivity: 'base' }) <= 0);
+t('caronas: tudo em ordem alfabética', ord(sc.ofertas.map(x => x.nome)) && ord(sc.semCarona.map(x => x.nome)) && ord(sc.pares.map(x => x.precisa.nome)), JSON.stringify([sc.ofertas.map(x => x.nome), sc.semCarona.map(x => x.nome), sc.pares.map(x => x.precisa.nome)]));
 const lis = [{ nome: 'Ana "Lu" Souza', idade: 17, celular: '49991234567', cidade: 'Chapecó', primeiraVez: true, fichaNova: true, pernoite: 'Sim', menor: true, carona: 'Preciso' }, { nome: '=CMD()', idade: 30, celular: '', cidade: '', primeiraVez: false, fichaNova: false, pernoite: 'Não', menor: false, carona: '' }];
 const csv = ctx.csvConfirmados_(lis);
 t('csv: BOM, ; e celular formatado', csv.charCodeAt(0) === 0xFEFF && /"Chegou";"Nome"/.test(csv) && /\(49\) 9 9123-4567/.test(csv), csv.slice(0, 120));

@@ -980,7 +980,11 @@ function sugestoesCarona_(c) {
   };
   var sobra = rodada(pedidos, function (p, x) { return x.chave === p.chave; }, function () { return 'mesma cidade'; });
   var semCarona = rodada(sobra, function (p, x) { return p.direcao && x.direcao && x.direcao.toLowerCase() === p.direcao.toLowerCase(); }, function (p) { return 'mesma direção (' + p.direcao + ')'; });
-  pares.sort(function (a, b) { return a.precisa.inscritoEm < b.precisa.inscritoEm ? -1 : a.precisa.inscritoEm > b.precisa.inscritoEm ? 1 : 0; });
+  // Tudo em ordem alfabética (pelo nome), pra achar o irmão rápido.
+  var porNome = function (a, b) { return String(a.nome).localeCompare(String(b.nome), 'pt-BR', { sensitivity: 'base' }); };
+  pares.sort(function (a, b) { return porNome(a.precisa, b.precisa); });
+  semCarona.sort(porNome);
+  ofertas.sort(porNome);
   return { pares: pares, semCarona: semCarona, ofertas: ofertas };
 }
 
