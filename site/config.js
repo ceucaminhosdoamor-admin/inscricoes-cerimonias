@@ -13,7 +13,7 @@ window.CEU = {
   VALOR: 'R$ 150,00',
 
   // Arte da cerimônia (pasta img/cerimonias, um arquivo por mês). true = no celular usa a versão em pé (AAAA-MM-celular.webp).
-  ARTE_CELULAR: false,
+  ARTE_CELULAR: true,
 
   ENDERECO: 'Rua Amazonas, s/nº, Coronel Freitas, SC',
   MAPA: 'https://maps.google.com/?q=Céu+Caminhos+do+Amor+Coronel+Freitas',
