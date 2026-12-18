@@ -81,6 +81,7 @@ h1,h2,h3{font-family:var(--titulo);font-weight:400;line-height:1.02;margin:0;let
 
 /* ---------- grade da página ---------- */
 main.confirmar{padding-top:var(--e5);padding-bottom:var(--e5);max-width:600px}
+.arte{margin:0 auto;width:100%;max-width:960px;border-radius:var(--r-bloco);overflow:hidden;box-shadow:0 18px 50px oklch(0.2 0.04 60 / .35)}.arte img{display:block;width:100%;height:auto}
 main.grade{display:grid;gap:var(--e6);padding-top:var(--e6);padding-bottom:var(--e6)}
 .colunas{display:grid;gap:var(--e6);grid-template-columns:minmax(0,1fr)}
 @media (min-width:980px){

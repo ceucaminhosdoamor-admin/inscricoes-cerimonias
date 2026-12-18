@@ -81,6 +81,7 @@
       bloquear('Ainda não há cerimônia com inscrição aberta.');
     } else {
       $('titulo').textContent = p.titulo;
+      mostrarArte(p);
       $('quando').textContent = maiuscula(p.dataTexto) + ', às ' + String(s.inicio || '16:00').replace(':00', 'h');
       if ($('lead-insc')) $('lead-insc').textContent = 'Para ' + artigo(p.titulo) + ' ' + p.titulo + '. Leva um minuto.';
       if (pagina === 'confirmar') {
@@ -108,6 +109,24 @@
       });
     }
     if (s.previa && $('prevista')) $('prevista').hidden = false;
+  }
+
+  /* Arte da cerimônia: troca sozinha pelo mês da próxima cerimônia (img/cerimonias/AAAA-MM-960.webp e -1600.webp).
+     Sem arquivo pro mês, a figura fica escondida. Com ARTE_CELULAR, telas estreitas usam AAAA-MM-celular.webp. */
+  function mostrarArte(p) {
+    var fig = $('arte'), img = $('arte-img');
+    if (!fig || !img || !p || !p.data) return;
+    var base = 'img/cerimonias/' + String(p.data).slice(0, 7);
+    var celular = C.ARTE_CELULAR && window.matchMedia && window.matchMedia('(max-width:600px)').matches;
+    var src = celular ? base + '-celular.webp' : base + '-960.webp';
+    if (img.getAttribute('data-base') === base + (celular ? 'c' : '')) return;
+    img.setAttribute('data-base', base + (celular ? 'c' : ''));
+    img.onload = function () { fig.hidden = false; };
+    img.onerror = function () { fig.hidden = true; };
+    img.alt = 'Arte da cerimônia ' + p.titulo + ', ' + (p.dataTexto || '');
+    if (celular) { img.removeAttribute('srcset'); img.width = 1080; img.height = 1350; }
+    else { img.srcset = base + '-960.webp 960w, ' + base + '-1600.webp 1600w'; img.sizes = '(min-width:1000px) 960px, 100vw'; }
+    img.src = src;
   }
 
   function artigo(titulo) { return /^(Celebração|Força|Abertura|Ancestralidade|Criança)/.test(titulo) ? 'a' : 'o'; }
