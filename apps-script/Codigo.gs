@@ -607,7 +607,7 @@ function inscrever_(dados) {
   if (barreira) return { ok: false, msg: barreira };
 
   var c = proxima_(agora);
-  if (!c) return { ok: false, msg: 'Ainda não há cerimônia com inscrição aberta. Acompanhe os avisos na Comunidade.' };
+  if (!c) return { ok: false, msg: 'Ainda não há cerimônia com inscrição aberta. Acompanhe os avisos no grupo Cerimônias.' };
   if (agora < c.abreEm) return { ok: false, msg: 'As inscrições para ' + c.titulo + ' abrem em ' + diaTexto_(c.abre) + '.' };
   if (agora >= c.prazo) return { ok: false, msg: 'As inscrições para ' + c.titulo + ' já fecharam. Fale com o Céu no privado.' };
 
@@ -647,7 +647,7 @@ function inscrever_(dados) {
   var msg = 'Sua inscrição para ' + c.titulo + ' (' + diaTexto_(c.data) + ', às ' + cfg.HORA_INICIO.replace(':00', 'h') + ') está registrada.';
   var proximo = naSemana
     ? 'Como já estamos na semana do trabalho, sua presença ficou confirmada.'
-    : 'Na ' + diaTexto_(c.segunda) + ', o Céu posta na Comunidade o link para confirmar. Confirme até ' + diaTexto_(c.quinta) + ', às ' + cfg.HORA_PRAZO.replace(':00', 'h') + '.';
+    : 'Na ' + diaTexto_(c.segunda) + ', o Céu posta no grupo Cerimônias o link para confirmar. Confirme até ' + diaTexto_(c.quinta) + ', às ' + cfg.HORA_PRAZO.replace(':00', 'h') + '.';
   var extra = [];
   if (jaConsagrou === 'Não' || noCeu === 'Não') extra.push('Como é sua primeira vez no Céu, chegue 1 hora antes para preencher a ficha de anamnese e para a harmonização.');
   if (carona === 'Preciso') extra.push('Anotamos que você precisa de carona saindo de ' + cidade + '. Se acharmos alguém da sua região, o Céu chama você no WhatsApp.');

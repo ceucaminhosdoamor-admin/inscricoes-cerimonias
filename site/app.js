@@ -77,7 +77,7 @@
     var aviso = $('aviso-ceu');
     if (!p) {
       $('titulo').textContent = 'Novas datas em breve';
-      $('quando').textContent = 'Acompanhe os avisos na Comunidade Céu Caminhos do Amor.';
+      $('quando').textContent = 'Acompanhe os avisos no grupo Cerimônias.';
       bloquear('Ainda não há cerimônia com inscrição aberta.');
     } else {
       $('titulo').textContent = p.titulo;
@@ -316,7 +316,7 @@
     if (d.jaConsagrou === 'nao' || d.consagrouNoCeu === 'nao') extra.push('Como é sua primeira vez no Céu, chegue 1 hora antes para preencher a ficha de anamnese e para a harmonização.');
     if (d.carona === 'preciso') extra.push('Anotamos que você precisa de carona saindo de ' + d.cidade + '. Se acharmos alguém da sua região, o Céu chama você no WhatsApp.');
     if (d.carona === 'ofereco') extra.push('Obrigado por oferecer carona saindo de ' + d.cidade + '. Se alguém da sua região precisar, o Céu chama você no WhatsApp.');
-    return { ok: true, msg: 'Sua inscrição para ' + p.titulo + ' (' + p.dataTexto + ', às 16h) está registrada.', proximo: 'Na ' + p.segundaTexto + ', o Céu posta na Comunidade o link para confirmar. Confirme até ' + p.prazoTexto + '.', extra: extra, titulo: p.titulo, data: p.data };
+    return { ok: true, msg: 'Sua inscrição para ' + p.titulo + ' (' + p.dataTexto + ', às 16h) está registrada.', proximo: 'Na ' + p.segundaTexto + ', o Céu posta no grupo Cerimônias o link para confirmar. Confirme até ' + p.prazoTexto + '.', extra: extra, titulo: p.titulo, data: p.data };
   }
 
   function linkAgenda(titulo, data) {
@@ -337,7 +337,7 @@
     box.appendChild(el('p', null, res.msg));
     if (res.proximo) box.appendChild(el('p', { 'class': 'destaque' }, res.proximo));
     (res.extra || []).forEach(function (x) { box.appendChild(el('p', null, x)); });
-    if (C.COMUNIDADE) box.appendChild(el('a', { 'class': 'botao terra', href: C.COMUNIDADE, target: '_blank', rel: 'noopener' }, 'Entrar na Comunidade Céu Caminhos do Amor'));
+    if (C.COMUNIDADE) box.appendChild(el('a', { 'class': 'botao terra', href: C.COMUNIDADE, target: '_blank', rel: 'noopener' }, 'Entrar no grupo Cerimônias'));
     var p = estado && estado.proxima;
     if (p && !(d.acao === 'confirmar' && res.resposta !== 'Vou')) box.appendChild(el('a', { 'class': 'botao claro', href: linkAgenda(p.titulo, p.data), target: '_blank', rel: 'noopener' }, 'Salvar na minha agenda'));
     if (d.acao === 'inscrever') {
