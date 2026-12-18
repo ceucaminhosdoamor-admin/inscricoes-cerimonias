@@ -230,3 +230,5 @@ fieldset.campo{border:0;margin:0;padding:0;min-width:0}
 .ceu.aerea .foto img{object-position:50% 45%}
 .ceu.aerea .logo{width:clamp(80px,12vw,110px);margin-bottom:var(--e2)}
 .ceu.aerea h1.fixo{text-shadow:0 3px 24px oklch(0.15 0.04 240 / .8)}
+.nota-id .limpar{font:inherit;font-weight:500;color:var(--ceu-fundo);background:none;border:0;padding:6px 0;min-height:44px;text-decoration:underline;text-underline-offset:.2em;cursor:pointer}
+.nome-id{display:block;font-size:1.35rem;margin-bottom:6px;color:var(--terra)}.nota-id{text-align:center;margin:0 0 14px}

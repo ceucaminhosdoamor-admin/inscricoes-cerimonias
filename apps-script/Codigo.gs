@@ -168,6 +168,7 @@ function doPost(e) {
   }
   try {
     if (dados.acao === 'inscrever') return json_(inscrever_(dados));
+    if (dados.acao === 'buscar') return json_(buscar_(dados));
     if (dados.acao === 'confirmar') return json_(confirmar_(dados));
     return json_({ ok: false, msg: 'Ação desconhecida.' });
   } catch (err) {
@@ -707,6 +708,33 @@ function confirmar_(dados) {
   } finally {
     lock.releaseLock();
   }
+  return { ok: false, msg: 'Não encontramos inscrição para ' + c.titulo + ' com esse celular e essa data de nascimento. Confira os dados ou faça a inscrição.' };
+}
+
+/** Passo 1 da confirmação: acha a inscrição e devolve o nome pra pessoa conferir. Só com celular e nascimento certos. */
+function buscar_(dados) {
+  var agora = agora_();
+  var celular = normalizaCelular_(dados.celular);
+  var nasc = normalizaNascimento_(dados.nascimento);
+  if (!celular) return { ok: false, msg: 'Confira o celular com DDD, por exemplo (49) 9 9999-9999.' };
+  if (!nasc) return { ok: false, msg: 'Confira a data de nascimento (dia/mês/ano).' };
+  if (limpaTexto_(dados.empresa)) return { ok: false, msg: 'Não foi possível registrar.' };
+  var cache = CacheService.getScriptCache();
+  var chave = 'busca-' + celular;
+  var tentativas = Number(cache.get(chave) || 0);
+  if (tentativas >= 8) return { ok: false, msg: 'Muitas tentativas com este celular. Aguarde alguns minutos ou fale com o Céu no privado.' };
+  var c = proxima_(agora);
+  if (!c) return { ok: false, msg: 'Não há cerimônia aguardando confirmação agora.' };
+  if (agora < c.confirmaDesde) return { ok: false, msg: 'A confirmação para ' + c.titulo + ' abre na ' + diaTexto_(c.segunda) + '.' };
+  if (agora >= c.prazo) return { ok: false, msg: 'O prazo de confirmação já passou. Fale com o Céu no privado.' };
+  var linhas = ler_(aba_(ABAS.INSCRICOES));
+  for (var i = 0; i < linhas.length; i++) {
+    var l = linhas[i];
+    if (idCelula_(l[1]) === c.id && soDigitos_(l[5]) === celular && normalizaDia_(l[3]) === nasc) {
+      return { ok: true, nome: String(l[2]).replace(/^'/, ''), artigo: /^(Celebração|Força|Abertura|Ancestralidade|Criança)/.test(c.titulo) ? 'a' : 'o', titulo: c.titulo, dataTexto: diaTexto_(c.data) };
+    }
+  }
+  cache.put(chave, String(tentativas + 1), 600);
   return { ok: false, msg: 'Não encontramos inscrição para ' + c.titulo + ' com esse celular e essa data de nascimento. Confira os dados ou faça a inscrição.' };
 }
 

@@ -96,6 +96,18 @@ t('aviso tem link de confirmar', /netlify\.app\/confirmar/.test(M.mails[0].body)
 quando('2027-02-01T10:10:00-03:00'); ctx.rotinaHoraria();
 t('aviso só uma vez', M.mails.length === 1);
 
+// passo 1 da confirmação: mostra o nome só com celular e nascimento certos
+r = post({ acao: 'buscar', celular: '49998124470', nascimento: '14/03/1994', tempo: 5000 });
+t('buscar: acha a inscrição e devolve o nome', r.ok && /Mariana Alves/.test(r.nome) && /Abertura de Portais/.test(r.titulo) && r.artigo === 'a', r);
+r = post({ acao: 'buscar', celular: '49998124470', nascimento: '15/03/1994', tempo: 5000 });
+t('buscar: nascimento errado não revela nome', !r.ok && !r.nome && /Não encontramos/.test(r.msg), r);
+r = post({ acao: 'buscar', celular: '49900000000', nascimento: '14/03/1994', tempo: 5000 });
+t('buscar: celular desconhecido não revela nome', !r.ok && !r.nome, r);
+let bloq; for (let i = 0; i < 9; i++) bloq = post({ acao: 'buscar', celular: '49977770000', nascimento: '01/01/1990', tempo: 5000 });
+t('buscar: limite de tentativas por celular', !bloq.ok && /Muitas tentativas/.test(bloq.msg), bloq);
+r = post({ acao: 'buscar', celular: '49998124470', nascimento: '14/03/1994', tempo: 5000 });
+let r2 = post({ acao: 'buscar', celular: '49998124470', nascimento: '14/03/1994', tempo: 5000 });
+t('buscar não trava a confirmação seguinte', r.ok && r2.ok);
 r = post({ acao: 'confirmar', celular: '49998124470', nascimento: '15/03/1994', resposta: 'vou', tempo: 5000 });
 t('nascimento errado não confirma', !r.ok && /Não encontramos/.test(r.msg), r);
 M.cache = {};

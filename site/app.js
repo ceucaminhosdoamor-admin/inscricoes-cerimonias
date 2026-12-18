@@ -288,6 +288,7 @@
       d.autorizaContato = $('autoriza') && $('autoriza').checked ? 'sim' : '';
       if (d.carona === 'ofereco') d.lugares = valor('lugares');
     }
+    if (pagina === 'confirmar' && d.resposta === 'buscar') d.acao = 'buscar';
     var erro = validar(d);
     mostrarErro(erro);
     if (erro) return;
@@ -301,7 +302,8 @@
       ? fetch(C.API, { method: 'POST', body: JSON.stringify(d) }).then(function (r) { return r.json(); })
       : new Promise(function (ok) { setTimeout(function () { ok(simular(d)); }, 600); });
     envio.then(function (res) {
-      if (res && res.ok) { guardarLembranca(d); mostrarResultado(d, res); } else { volta(); mostrarErro((res && res.msg) || 'Não foi possível enviar. Tente de novo.'); Array.prototype.forEach.call(botoes, function (b) { b.disabled = false; }); }
+      if (res && res.ok && d.acao === 'buscar') { volta(); Array.prototype.forEach.call(botoes, function (b) { b.disabled = false; }); mostrarIdentidade(res); }
+      else if (res && res.ok) { guardarLembranca(d); mostrarResultado(d, res); } else { volta(); mostrarErro((res && res.msg) || 'Não foi possível enviar. Tente de novo.'); Array.prototype.forEach.call(botoes, function (b) { b.disabled = false; }); }
     }).catch(function () {
       volta();
       mostrarErro('Sem conexão com o Céu agora. Confira sua internet e tente de novo.');
@@ -309,8 +311,30 @@
     });
   });
 
+  // Confirmação em dois passos: acha a inscrição, mostra o nome e só então registra a resposta.
+  function mostrarIdentidade(res) {
+    var ola = $('ola'); ola.textContent = '';
+    ola.appendChild(el('strong', { 'class': 'nome-id' }, 'Olá, ' + res.nome + '!'));
+    ola.appendChild(document.createTextNode('Você se inscreveu para ' + (res.artigo || 'a') + ' ' + res.titulo + ', ' + res.dataTexto + '. É você?'));
+    Array.prototype.forEach.call(form.querySelectorAll('.campo'), function (c) { c.hidden = true; });
+    if ($('lead-conf')) $('lead-conf').hidden = true;
+    $('identidade').hidden = false;
+    $('b-continuar').hidden = true; $('b-vou').hidden = false; $('b-nao').hidden = false;
+    mostrarErro('');
+    $('b-vou').focus();
+  }
+  if ($('nao-sou')) $('nao-sou').addEventListener('click', function () {
+    Array.prototype.forEach.call(form.querySelectorAll('.campo'), function (c) { c.hidden = false; });
+    if ($('lead-conf')) $('lead-conf').hidden = false;
+    $('identidade').hidden = true;
+    $('b-continuar').hidden = false; $('b-vou').hidden = true; $('b-nao').hidden = true;
+    form.elements.celular.value = ''; form.elements.nascimento.value = '';
+    form.elements.celular.focus();
+  });
+
   function simular(d) {
     var p = (estado && estado.proxima) || {};
+    if (d.acao === 'buscar') return { ok: true, nome: 'Fulano de Tal (prévia)', artigo: artigo(p.titulo || ''), titulo: p.titulo, dataTexto: p.dataTexto };
     if (d.acao === 'confirmar') return { ok: true, resposta: d.resposta === 'vou' ? 'Vou' : 'Não vou', msg: d.resposta === 'vou' ? 'Presença confirmada. Te esperamos ' + p.dataTexto + ', às 16h.' : 'Tudo certo, registramos que desta vez você não vem. Obrigado por avisar.' };
     var extra = [];
     if (d.jaConsagrou === 'nao' || d.consagrouNoCeu === 'nao') extra.push('Como é sua primeira vez no Céu, chegue 1 hora antes para preencher a ficha de anamnese e para a harmonização.');
