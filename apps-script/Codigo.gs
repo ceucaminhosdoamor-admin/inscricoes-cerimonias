@@ -33,7 +33,7 @@ var ABAS = {
 
 var CAB = {
   AGENDA: ['Id', 'Data', 'Título', 'Abre inscrições', 'Aviso enviado', 'Lista enviada'],
-  INSCRICOES: ['Inscrito em', 'Cerimônia', 'Nome', 'Nascimento', 'Idade', 'Celular', 'Já consagrou', 'Consagrou no Céu', 'Pernoite', 'Resposta', 'Respondido em', 'Atualizado em', 'Carona', 'Cidade de saída', 'Lugares no carro', 'Pode passar o contato'],
+  INSCRICOES: ['Inscrito em', 'Cerimônia', 'Nome', 'Nascimento', 'Idade', 'Celular', 'Já consagrou', 'Consagrou no Céu', 'Pernoite', 'Resposta', 'Respondido em', 'Atualizado em', 'Carona', 'Cidade de saída', 'Lugares no carro', 'Pode passar o contato', 'Tocou em entrar no grupo'],
   IRMAOS: ['Celular', 'Nome', 'Nascimento', 'Primeira inscrição', 'Última inscrição', 'Nº de inscrições', 'Já consagrou'],
   CONFIG: ['Chave', 'Valor', 'Para que serve'],
   LOG: ['Quando', 'Tipo', 'Detalhe'],
@@ -51,6 +51,7 @@ var CONFIG_PADRAO = [
   ['IDADE_TERMO', '18', 'Abaixo disso a pessoa precisa do termo assinado pelos responsáveis.'],
   ['PASTA_BACKUP', 'Backups Céu Inscrições', 'Pasta do Drive onde ficam as cópias semanais.'],
   ['BACKUPS_GUARDADOS', '8', 'Quantas cópias semanais manter.'],
+  ['LINK_GRUPO', 'https://chat.whatsapp.com/DWF8UlRUFAPG60qy7mI3gd', 'Convite do grupo Cerimônias (vai nas mensagens prontas do painel).'],
   ['EMAILS_CARONA', '', 'Quem recebe o quadro de caronas toda segunda. Vazio = os mesmos de EMAILS_EQUIPE.']
 ];
 
@@ -168,6 +169,7 @@ function doPost(e) {
   }
   try {
     if (dados.acao === 'inscrever') return json_(inscrever_(dados));
+    if (dados.acao === 'grupo') return json_(grupoToque_(dados));
     if (dados.acao === 'buscar') return json_(buscar_(dados));
     if (dados.acao === 'confirmar') return json_(confirmar_(dados));
     return json_({ ok: false, msg: 'Ação desconhecida.' });
@@ -318,6 +320,15 @@ function msgLembrete_(c, p) {
     'Aho Mitakuye Oyasin';
 }
 
+/** Mensagem pronta pra quem se inscreveu e ainda não entrou no grupo Cerimônias. */
+function msgGrupo_(c, p) {
+  return 'Olá, ' + primeiroNome_(p.nome) + '! Tudo bem? Aqui é do Céu Caminhos do Amor.\n\n' +
+    'Vi sua inscrição para ' + artigo_(c.titulo) + ' ' + c.titulo + ' (' + diaTexto_(c.data) + '). Entre no grupo Cerimônias, é por lá que o Céu posta o link para confirmar a presença e os avisos:\n\n' +
+    config_().LINK_GRUPO + '\n\n' +
+    'Se preferir, o link de confirmação é este: ' + config_().SITE_URL.replace(/\/$/, '') + '/confirmar\n\n' +
+    'Aho Mitakuye Oyasin';
+}
+
 function tag_(txt, tipo) { return '<span class="tag ' + (tipo || '') + '">' + esc_(txt) + '</span>'; }
 
 /** Só quem confirmou, em ordem alfabética, com tudo que a equipe usa no dia. */
@@ -423,6 +434,13 @@ function corpoPainel_() {
     h += '<div class="sec" style="margin-top:6px">' + espera.length + ' ' + (espera.length === 1 ? 'pessoa ainda não confirmou' : 'pessoas ainda não confirmaram') + '</div>';
     espera.slice().sort(function (a, b) { return String(a.nome).localeCompare(String(b.nome), 'pt-BR', { sensitivity: 'base' }); }).forEach(function (p) {
       h += '<div class="pend"><b>' + esc_(p.nome) + '<br><small>' + esc_(p.cidade || '') + '</small></b>' + zapMsg_(p.celular, 'Lembrar de confirmar', msgLembrete_(c, p)) + '</div>';
+    });
+  }
+  var semGrupo = inscritosDe_(c.id).filter(function (p) { return p.resposta !== 'Não vou' && !p.grupo; }).sort(function (a, b) { return String(a.nome).localeCompare(String(b.nome), 'pt-BR', { sensitivity: 'base' }); });
+  if (semGrupo.length) {
+    h += '<div class="sec">Ainda não entrou no grupo (' + semGrupo.length + ')</div><p class="dica">O sistema sabe quem tocou em "Entrar no grupo" ao se inscrever, mas não vê quem de fato entrou. <b>Mande poucas mensagens por dia</b> (algumas, não todas de uma vez), pra não arriscar a conta do WhatsApp.</p>';
+    semGrupo.forEach(function (p) {
+      h += '<div class="pend"><b>' + esc_(p.nome) + '<br><small>' + (p.resposta === 'Vou' ? 'já confirmou' : 'aguardando') + (p.cidade ? ' · ' + esc_(p.cidade) : '') + '</small></b>' + zapMsg_(p.celular, 'Pedir pra entrar', msgGrupo_(c, p)) + '</div>';
     });
   }
   if (menores.length) h += '<div class="pend"><b>' + (menores.length === 1 ? '1 menor vai: conferir o termo' : menores.length + ' menores vão: conferir o termo') + '<br><small>' + menores.map(function (p) { return esc_(p.nome) + ' (' + esc_(p.idade) + ')'; }).join(', ') + '</small></b></div>';
@@ -732,6 +750,31 @@ function confirmar_(dados) {
   return { ok: false, msg: 'Não encontramos inscrição para ' + c.titulo + ' com esse celular e essa data de nascimento. Confira os dados ou faça a inscrição.' };
 }
 
+/** Marca na planilha que a pessoa tocou em "Entrar no grupo Cerimônias" depois de se inscrever. */
+function grupoToque_(dados) {
+  var celular = normalizaCelular_(dados.celular);
+  var nasc = normalizaNascimento_(dados.nascimento);
+  if (!celular || !nasc || limpaTexto_(dados.empresa)) return { ok: false };
+  var cache = CacheService.getScriptCache();
+  var chave = 'grupo-' + celular;
+  if (cache.get(chave)) return { ok: true };
+  cache.put(chave, '1', 30);
+  var c = proxima_(agora_());
+  if (!c) return { ok: false };
+  var aba = aba_(ABAS.INSCRICOES);
+  var linhas = ler_(aba);
+  var carimbo = Utilities.formatDate(agora_(), TZ, 'yyyy-MM-dd HH:mm');
+  for (var i = 0; i < linhas.length; i++) {
+    var l = linhas[i];
+    if (idCelula_(l[1]) === c.id && soDigitos_(l[5]) === celular && normalizaDia_(l[3]) === nasc) {
+      try { completaCabecalho_(aba, CAB.INSCRICOES); } catch (e) { /* cabeçalho já existe */ }
+      if (!l[16]) aba.getRange(i + 2, 17).setValue(carimbo);
+      return { ok: true };
+    }
+  }
+  return { ok: false };
+}
+
 /** Passo 1 da confirmação: acha a inscrição e devolve o nome pra pessoa conferir. Só com celular e nascimento certos. */
 function buscar_(dados) {
   var agora = agora_();
@@ -824,7 +867,7 @@ function enviarAvisoAgora() {
 
 function inscritosDe_(id) {
   return ler_(aba_(ABAS.INSCRICOES)).filter(function (l) { return idCelula_(l[1]) === id; }).map(function (l) {
-    return { nome: String(l[2]).replace(/^'/, ''), idade: Number(l[4]), celular: soDigitos_(l[5]), jaConsagrou: l[6], noCeu: l[7], pernoite: l[8], resposta: l[9] || 'Aguardando', inscritoEm: String(l[0]), carona: String(l[12] || ''), cidade: String(l[13] || '').replace(/^'/, ''), lugares: Number(l[14] || 0), autoriza: l[15] === 'Sim' };
+    return { nome: String(l[2]).replace(/^'/, ''), idade: Number(l[4]), celular: soDigitos_(l[5]), jaConsagrou: l[6], noCeu: l[7], pernoite: l[8], resposta: l[9] || 'Aguardando', inscritoEm: String(l[0]), carona: String(l[12] || ''), cidade: String(l[13] || '').replace(/^'/, ''), lugares: Number(l[14] || 0), autoriza: l[15] === 'Sim', grupo: String(l[16] || '') };
   });
 }
 

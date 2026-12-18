@@ -369,7 +369,13 @@
         var ult = el('div', { 'class': 'ultimo' });
         ult.appendChild(el('h3', null, res.confirmada ? 'Entre no grupo Cerimônias' : 'Último passo: entre no grupo Cerimônias'));
         ult.appendChild(el('p', null, res.confirmada ? 'É por lá que o Céu posta os avisos de cada cerimônia.' : 'É por lá que chega o link para confirmar sua presença. O Céu não adiciona ninguém no grupo: você mesmo entra pelo botão abaixo.'));
-        ult.appendChild(el('a', { 'class': 'botao sol', href: C.COMUNIDADE, target: '_blank', rel: 'noopener' }, 'Entrar no grupo Cerimônias'));
+        var bg = el('a', { 'class': 'botao sol', href: C.COMUNIDADE, target: '_blank', rel: 'noopener' }, 'Entrar no grupo Cerimônias');
+        // Avisa o Céu que a pessoa tocou (o sistema não consegue ver quem entrou de fato).
+        bg.addEventListener('click', function () {
+          if (!C.API || d.acao === 'confirmar') return;
+          try { fetch(C.API, { method: 'POST', body: JSON.stringify({ acao: 'grupo', celular: d.celular, nascimento: d.nascimento, empresa: '', tempo: 9999 }), keepalive: true }); } catch (e) { /* sem problema */ }
+        });
+        ult.appendChild(bg);
         if (!res.confirmada) ult.appendChild(el('p', { 'class': 'pequeno' }, 'O link de confirmação é sempre o mesmo: ' + location.origin + '/confirmar'));
         box.appendChild(ult);
       }
