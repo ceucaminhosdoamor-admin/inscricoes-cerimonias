@@ -9,7 +9,8 @@
 <link rel="icon" href="img/favicon.png">
 <link rel="apple-touch-icon" href="img/favicon.png">
 <link rel="preload" href="fonts/RumbleBrave.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="img/fogo-800.webp" as="image" type="image/webp" imagesrcset="img/fogo-800.webp 800w, img/fogo-1400.webp 1400w, img/fogo-2000.webp 2000w" imagesizes="100vw">
+<link rel="preload" href="img/banner-1280.webp" as="image" type="image/webp" media="(min-width:601px)" imagesrcset="img/banner-800.webp 800w, img/banner-1280.webp 1280w, img/banner-1920.webp 1920w" imagesizes="100vw">
+<link rel="preload" href="img/banner-celular.webp" as="image" type="image/webp" media="(max-width:600px)">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Cerimônias do Céu Caminhos do Amor">
 <meta property="og:description" content="Agenda, orientações e inscrição para as cerimônias do Céu Caminhos do Amor, em Coronel Freitas (SC).">
@@ -25,15 +26,15 @@
 <body>
 <a class="pular" href="#inscricao">Ir para a inscrição</a>
 
-<header class="ceu">
+<header class="ceu banner">
   <picture class="foto">
-    <img src="img/fogo-1400.webp" srcset="img/fogo-800.webp 800w, img/fogo-1400.webp 1400w, img/fogo-2000.webp 2000w" sizes="100vw" width="2000" height="1597" alt="" fetchpriority="high" decoding="async">
+    <source media="(max-width:600px)" srcset="img/banner-celular.webp" width="864" height="1080">
+    <img src="img/banner-1280.webp" srcset="img/banner-800.webp 800w, img/banner-1280.webp 1280w, img/banner-1920.webp 1920w" sizes="100vw" width="1920" height="1080" alt="Padrinho e Madrinha do Céu ao lado da fogueira, com o sol e a lua" fetchpriority="high" decoding="async">
   </picture>
   <div class="mio">
     <img class="logo" id="logo" src="img/logo-320.webp" srcset="img/logo-160.webp 160w, img/logo-320.webp 320w" sizes="150px" width="320" height="288" alt="Céu Caminhos do Amor">
-    <p class="casa">Próxima cerimônia no Céu Caminhos do Amor</p>
-    <h1 id="titulo">Abertura de Portais</h1>
-    <p class="quando" id="quando">Sábado, 6 de fevereiro, às 16h</p>
+    <h1 class="fixo"><span class="pre">Inscrição para as cerimônias</span> <span class="com">com a Sagrada Ayahuasca</span></h1>
+    <div class="enfeite" aria-hidden="true"><span></span><i></i><span></span></div>
     <p class="onde"><a id="mapa" href="#">Rua Amazonas, s/nº, Coronel Freitas, SC</a></p>
     <a class="botao sol" href="#inscricao" id="cta">Quero participar</a>
     <p class="aviso" id="aviso-ceu" hidden></p>
@@ -41,7 +42,12 @@
 </header>
 
 <main class="mio grade">
- <figure class="arte" id="arte" hidden><img id="arte-img" alt="" width="1600" height="900" decoding="async"></figure>
+ <section class="ritual" aria-labelledby="titulo">
+  <p class="rotulo">Ritual do mês</p>
+  <figure class="arte" id="arte" hidden><img id="arte-img" alt="" width="1600" height="900" decoding="async"></figure>
+  <h2 id="titulo">Abertura de Portais</h2>
+  <p class="quando" id="quando">Sábado, 6 de fevereiro, às 16h</p>
+ </section>
  <div class="colunas">
   <section class="bloco surge" aria-labelledby="t-antes">
     <h2 id="t-antes">Antes de vir</h2>
