@@ -129,7 +129,7 @@
     img.src = src;
   }
 
-  function artigo(titulo) { return /^(Celebração|Força|Abertura|Ancestralidade|Criança)/.test(titulo) ? 'a' : 'o'; }
+  function artigo(titulo) { return /^(Águas|Flores)/.test(titulo) ? 'as' : /^Animais/.test(titulo) ? 'os' : /^(Celebração|Força|Abertura|Ancestralidade|Criança)/.test(titulo) ? 'a' : 'o'; }
 
   function bloquear(msg) {
     var aviso = $('aviso-ceu');
@@ -361,7 +361,19 @@
     box.appendChild(el('p', null, res.msg));
     if (res.proximo) box.appendChild(el('p', { 'class': 'destaque' }, res.proximo));
     (res.extra || []).forEach(function (x) { box.appendChild(el('p', null, x)); });
-    if (C.COMUNIDADE) box.appendChild(el('a', { 'class': 'botao terra', href: C.COMUNIDADE, target: '_blank', rel: 'noopener' }, 'Entrar no grupo Cerimônias'));
+    if (C.COMUNIDADE) {
+      if (d.acao === 'confirmar') {
+        box.appendChild(el('a', { 'class': 'botao terra', href: C.COMUNIDADE, target: '_blank', rel: 'noopener' }, 'Entrar no grupo Cerimônias'));
+      } else {
+        // Quem ainda não está no grupo precisa entrar por conta própria: o Céu não adiciona ninguém.
+        var ult = el('div', { 'class': 'ultimo' });
+        ult.appendChild(el('h3', null, res.confirmada ? 'Entre no grupo Cerimônias' : 'Último passo: entre no grupo Cerimônias'));
+        ult.appendChild(el('p', null, res.confirmada ? 'É por lá que o Céu posta os avisos de cada cerimônia.' : 'É por lá que chega o link para confirmar sua presença. O Céu não adiciona ninguém no grupo: você mesmo entra pelo botão abaixo.'));
+        ult.appendChild(el('a', { 'class': 'botao sol', href: C.COMUNIDADE, target: '_blank', rel: 'noopener' }, 'Entrar no grupo Cerimônias'));
+        if (!res.confirmada) ult.appendChild(el('p', { 'class': 'pequeno' }, 'O link de confirmação é sempre o mesmo: ' + location.origin + '/confirmar'));
+        box.appendChild(ult);
+      }
+    }
     var p = estado && estado.proxima;
     if (p && !(d.acao === 'confirmar' && res.resposta !== 'Vou')) box.appendChild(el('a', { 'class': 'botao claro', href: linkAgenda(p.titulo, p.data), target: '_blank', rel: 'noopener' }, 'Salvar na minha agenda'));
     if (d.acao === 'inscrever') {

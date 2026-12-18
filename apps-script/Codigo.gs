@@ -286,6 +286,9 @@ function zapMsg_(cel, rotulo, texto) {
   return cel ? '<a class="zap" target="_blank" rel="noopener noreferrer" href="' + esc_(zap_(cel) + '?text=' + encodeURIComponent(texto)) + '">' + esc_(rotulo) + '</a>' : '';
 }
 
+/** 'a' ou 'o' antes do título da cerimônia. */
+function artigo_(titulo) { return /^(Águas|Flores)/.test(titulo) ? 'as' : /^Animais/.test(titulo) ? 'os' : /^(Celebração|Força|Abertura|Ancestralidade|Criança)/.test(titulo) ? 'a' : 'o'; }
+
 function primeiroNome_(nome) { return String(nome || '').trim().split(/\s+/)[0] || ''; }
 
 /** Mensagens prontas da carona. Uma vai pro motorista, outra pra quem precisa. Cada uma leva o contato da outra pessoa. */
@@ -303,6 +306,16 @@ function msgsCarona_(c, mot, pas, motivo) {
       mot.nome + ' ofereceu carona ' + caminhoMot + ', e ainda tem lugar no carro. Vou te passar o contato e também passar o seu pra ' + primeiroNome_(mot.nome) + ', ok?\n\n' +
       'WhatsApp de ' + mot.nome + ': ' + celularTexto_(mot.celular) + '\n\n' + fim
   };
+}
+
+/** Mensagem pronta pra quem se inscreveu e ainda não confirmou. */
+function msgLembrete_(c, p) {
+  return 'Olá, ' + primeiroNome_(p.nome) + '! Tudo bem? Aqui é do Céu Caminhos do Amor.\n\n' +
+    'Você se inscreveu para ' + artigo_(c.titulo) + ' ' + c.titulo + ' (' + diaTexto_(c.data) + ') e ainda falta confirmar a presença. ' +
+    'É rapidinho, com o mesmo celular e a mesma data de nascimento da inscrição:\n\n' +
+    config_().SITE_URL.replace(/\/$/, '') + '/confirmar\n\n' +
+    'O prazo é até ' + diaTexto_(c.limite) + ', às ' + horaTxt_(config_().PRAZO_HORA) + '.\n\n' +
+    'Aho Mitakuye Oyasin';
 }
 
 function tag_(txt, tipo) { return '<span class="tag ' + (tipo || '') + '">' + esc_(txt) + '</span>'; }
@@ -406,7 +419,12 @@ function corpoPainel_() {
   // ---- Pendências
   h += '<div id="pend" class="painel"><div class="box">';
   if (!nPend) h += '<p class="vazio" style="margin:12px 0">Tudo em dia. Nada pendente.</p>';
-  if (espera.length) h += '<div class="pend"><b>' + espera.length + ' ' + (espera.length === 1 ? 'pessoa ainda não confirmou' : 'pessoas ainda não confirmaram') + '<br><small>' + espera.map(function (p) { return esc_(p.nome); }).join(', ') + '</small></b></div>';
+  if (espera.length) {
+    h += '<div class="sec" style="margin-top:6px">' + espera.length + ' ' + (espera.length === 1 ? 'pessoa ainda não confirmou' : 'pessoas ainda não confirmaram') + '</div>';
+    espera.slice().sort(function (a, b) { return String(a.nome).localeCompare(String(b.nome), 'pt-BR', { sensitivity: 'base' }); }).forEach(function (p) {
+      h += '<div class="pend"><b>' + esc_(p.nome) + '<br><small>' + esc_(p.cidade || '') + '</small></b>' + zapMsg_(p.celular, 'Lembrar de confirmar', msgLembrete_(c, p)) + '</div>';
+    });
+  }
   if (menores.length) h += '<div class="pend"><b>' + (menores.length === 1 ? '1 menor vai: conferir o termo' : menores.length + ' menores vão: conferir o termo') + '<br><small>' + menores.map(function (p) { return esc_(p.nome) + ' (' + esc_(p.idade) + ')'; }).join(', ') + '</small></b></div>';
   if (cidades.length) h += '<div class="pend"><b>' + (cidades.length === 1 ? '1 cidade sem direção' : cidades.length + ' cidades sem direção') + '<br><small>' + cidades.map(esc_).join(', ') + ' (preencher na aba Cidades da planilha)</small></b></div>';
   h += '</div></div>';
@@ -734,7 +752,7 @@ function buscar_(dados) {
   for (var i = 0; i < linhas.length; i++) {
     var l = linhas[i];
     if (idCelula_(l[1]) === c.id && soDigitos_(l[5]) === celular && normalizaDia_(l[3]) === nasc) {
-      return { ok: true, nome: String(l[2]).replace(/^'/, ''), artigo: /^(Celebração|Força|Abertura|Ancestralidade|Criança)/.test(c.titulo) ? 'a' : 'o', titulo: c.titulo, dataTexto: diaTexto_(c.data) };
+      return { ok: true, nome: String(l[2]).replace(/^'/, ''), artigo: artigo_(c.titulo), titulo: c.titulo, dataTexto: diaTexto_(c.data) };
     }
   }
   cache.put(chave, String(tentativas + 1), 600);

@@ -300,6 +300,10 @@ t('caronas: mesma cidade diz "também saindo de"', /também saindo de chapeco/.t
 const sc = ctx.sugestoesCarona_(ctx.proxima_());
 const ord = a => a.every((x, i) => i === 0 || a[i - 1].localeCompare(x, 'pt-BR', { sensitivity: 'base' }) <= 0);
 t('caronas: tudo em ordem alfabética', ord(sc.ofertas.map(x => x.nome)) && ord(sc.semCarona.map(x => x.nome)) && ord(sc.pares.map(x => x.precisa.nome)), JSON.stringify([sc.ofertas.map(x => x.nome), sc.semCarona.map(x => x.nome), sc.pares.map(x => x.precisa.nome)]));
+const pp = ctx.corpoPainel_().corpo;
+t('pendências: botão de lembrete por pessoa com mensagem pronta', /Lembrar de confirmar/.test(pp) && /%2Fconfirmar/.test(pp), pp.slice(pp.indexOf('id="pend"'), pp.indexOf('id="pend"') + 300));
+const ml = ctx.msgLembrete_(ctx.proxima_(), { nome: 'Maria Souza', celular: '49991112222' });
+t('lembrete: texto com prazo de sábado às 9h e link', /^Olá, Maria!/.test(ml) && /, às 9h\./.test(ml) && /para as Flores de Pachamama/.test(ml) && /\/confirmar/.test(ml) && !/equipe/i.test(ml), ml);
 const lis = [{ nome: 'Ana "Lu" Souza', idade: 17, celular: '49991234567', cidade: 'Chapecó', primeiraVez: true, fichaNova: true, pernoite: 'Sim', menor: true, carona: 'Preciso' }, { nome: '=CMD()', idade: 30, celular: '', cidade: '', primeiraVez: false, fichaNova: false, pernoite: 'Não', menor: false, carona: '' }];
 const csv = ctx.csvConfirmados_(lis);
 t('csv: BOM, ; e celular formatado', csv.charCodeAt(0) === 0xFEFF && /"Chegou";"Nome"/.test(csv) && /\(49\) 9 9123-4567/.test(csv), csv.slice(0, 120));
