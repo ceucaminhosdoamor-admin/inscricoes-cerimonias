@@ -33,7 +33,7 @@ var ABAS = {
 
 var CAB = {
   AGENDA: ['Id', 'Data', 'Título', 'Abre inscrições', 'Aviso enviado', 'Lista enviada'],
-  INSCRICOES: ['Inscrito em', 'Cerimônia', 'Nome', 'Nascimento', 'Idade', 'Celular', 'Já consagrou', 'Consagrou no Céu', 'Pernoite', 'Resposta', 'Respondido em', 'Atualizado em', 'Carona', 'Cidade de saída', 'Lugares no carro', 'Pode passar o contato', 'Tocou em entrar no grupo'],
+  INSCRICOES: ['Inscrito em', 'Cerimônia', 'Nome', 'Nascimento', 'Idade', 'Celular', 'Já consagrou', 'Consagrou no Céu', 'Pernoite', 'Resposta', 'Respondido em', 'Atualizado em', 'Carona', 'Cidade de saída', 'Lugares no carro', 'Pode passar o contato', 'Tocou em entrar no grupo', 'E-mail', 'Lembretes por e-mail'],
   IRMAOS: ['Celular', 'Nome', 'Nascimento', 'Primeira inscrição', 'Última inscrição', 'Nº de inscrições', 'Já consagrou'],
   CONFIG: ['Chave', 'Valor', 'Para que serve'],
   LOG: ['Quando', 'Tipo', 'Detalhe'],
@@ -541,6 +541,7 @@ function status_() {
       abreTexto: diaTexto_(c.abre),
       confirmacaoAberta: agora >= c.confirmaDesde && agora < c.prazo,
       segundaTexto: diaTexto_(c.segunda),
+      segunda: c.segunda, limite: c.limite,
       prazoTexto: diaTexto_(c.limite) + ', às ' + horaTxt_(config_().PRAZO_HORA)
     };
   }
@@ -628,6 +629,7 @@ function inscrever_(dados) {
   var cidade = carona === 'Preciso' || carona === 'Ofereço' ? limpaTexto_(dados.cidade, 60) : '';
   var lugares = carona === 'Ofereço' ? lugares_(dados.lugares) : '';
   var autoriza = carona === 'Preciso' || carona === 'Ofereço' ? simNao_(dados.autorizaContato) : '';
+  var email = email_(dados.email);
 
   var erros = [];
   if (nome.length < 5 || nome.split(' ').length < 2 || /[<>{}\[\]\\\/=@#$%^*_|~`]/.test(nome)) erros.push('Escreva o nome completo.');
@@ -641,6 +643,7 @@ function inscrever_(dados) {
     if (carona === 'Ofereço' && !lugares) erros.push('Para a carona, diga quantos lugares sobram no carro.');
     if (autoriza !== 'Sim') erros.push('Para combinar a carona, marque que o Céu pode passar seu WhatsApp.');
   }
+  if (String(dados.email || '').replace(/\s/g, '') && !email) erros.push('Confira o e-mail, ou deixe o campo em branco.');
   if (erros.length) return { ok: false, msg: erros[0], erros: erros };
 
   var barreira = barreiras_(dados, celular);
@@ -675,8 +678,9 @@ function inscrever_(dados) {
       var antiga = linhas[existente];
       if (antiga[9] && antiga[9] !== 'Aguardando') { resposta = antiga[9]; respondido = antiga[10]; }
       aba.getRange(existente + 2, 3, 1, 14).setValues([[seguro_(nome), nasc, idade, celular, jaConsagrou, noCeu, pernoite, resposta, respondido, carimbo, carona, seguro_(cidade), lugares, autoriza]]);
+      if (email && email !== String(antiga[17] || '')) aba.getRange(existente + 2, 18, 1, 2).setValues([[email, '']]);
     } else {
-      aba.appendRow([carimbo, c.id, seguro_(nome), nasc, idade, celular, jaConsagrou, noCeu, pernoite, resposta, respondido, carimbo, carona, seguro_(cidade), lugares, autoriza]);
+      aba.appendRow([carimbo, c.id, seguro_(nome), nasc, idade, celular, jaConsagrou, noCeu, pernoite, resposta, respondido, carimbo, carona, seguro_(cidade), lugares, autoriza, '', email, '']);
     }
     registraIrmao_(celular, nome, nasc, jaConsagrou, carimbo);
     if (cidade) registraCidade_(cidade);
@@ -694,6 +698,13 @@ function inscrever_(dados) {
   if (carona === 'Ofereço') extra.push('Obrigado por oferecer carona saindo de ' + cidade + '. Se alguém da sua região precisar, o Céu chama você no WhatsApp.');
   if (precisaTermo) extra.push('Para menores de 18 anos, fale com o Céu para receber o termo de autorização. Ele precisa ser assinado e reconhecido em cartório pelos responsáveis, e um deles acompanha você na cerimônia.');
   return { ok: true, msg: msg, proximo: proximo, extra: extra, titulo: c.titulo, data: c.data, confirmada: naSemana };
+}
+
+/** E-mail opcional: minúsculo, sem espaços, formato simples. Vazio se inválido. */
+function email_(v) {
+  var e = String(v == null ? '' : v).replace(/\s/g, '').toLowerCase();
+  if (!e || e.length > 80) return '';
+  return /^[a-z0-9._%+\-]+@[a-z0-9\-]+(\.[a-z0-9\-]+)+$/.test(e) ? seguro_(e) : '';
 }
 
 function registraIrmao_(celular, nome, nasc, jaConsagrou, carimbo) {
@@ -815,6 +826,7 @@ function rotinaHoraria() {
     if (!c.aviso && hoje >= c.segunda && agora < c.prazo && (hoje > c.segunda || hora >= Number(config_().HORA_AVISO))) {
       enviarAviso_(c);
     }
+    try { enviarLembretesEmail_(c, agora, hora, hoje); } catch (e) { log_('erro', 'lembretes e-mail: ' + e.message); }
     try { if (deveEnviarCaronas_(c, agora, hora, hoje)) enviarCaronas_(c); } catch (e) { log_('erro', 'email caronas: ' + e.message); }
     if (!c.lista && agora >= c.prazo && agora < instante_(somaDias_(c.data, 1), '00:00')) {
       enviarLista_(c);
@@ -827,6 +839,50 @@ function rotinaHoraria() {
     fazerBackup();
     props.setProperty('ultimoBackup', semana);
   }
+}
+
+/* ===================== Lembretes por e-mail (opcional) ===================== */
+
+/** Segunda (abre a confirmação) e sexta (véspera): manda o link a quem deixou e-mail e ainda não respondeu. */
+function enviarLembretesEmail_(c, agora, hora, hoje) {
+  if (agora >= c.prazo || hora < Number(config_().HORA_AVISO)) return;
+  var tipo = '';
+  if (hoje === somaDias_(c.data, -1)) tipo = 'sex';
+  else if (hoje >= c.segunda) tipo = 'seg';
+  if (!tipo) return;
+  var aba = aba_(ABAS.INSCRICOES);
+  var linhas = ler_(aba);
+  var cfg = config_();
+  var link = cfg.SITE_URL.replace(/\/$/, '') + '/confirmar';
+  var enviados = 0;
+  for (var i = 0; i < linhas.length; i++) {
+    var l = linhas[i];
+    if (idCelula_(l[1]) !== c.id) continue;
+    var e = String(l[17] || '');
+    var marcas = String(l[18] || '');
+    if (!e || (l[9] || 'Aguardando') !== 'Aguardando') continue;
+    if (marcas.indexOf(tipo) >= 0) continue;
+    // Sexta só é necessária se a segunda já foi; quem nunca recebeu a segunda recebe a sexta com o mesmo texto.
+    if (typeof MailApp.getRemainingDailyQuota === 'function' && MailApp.getRemainingDailyQuota() < 10) { log_('aviso', 'cota de e-mail baixa, o resto sai na próxima hora'); break; }
+    var nome = String(l[2]).replace(/^'/, '').split(' ')[0];
+    try {
+      MailApp.sendEmail({
+        to: e, name: 'Céu Caminhos do Amor',
+        subject: (tipo === 'seg' ? 'Confirme sua presença · ' : 'Último lembrete: confirme sua presença · ') + c.titulo,
+        body: 'Salve, ' + nome + '!\n\n' +
+          (tipo === 'seg'
+            ? 'A confirmação para ' + c.titulo + ' já está aberta.\n\n'
+            : 'Amanhã é ' + c.titulo + ' e a sua presença ainda não foi confirmada.\n\n') +
+          'Confirme até ' + diaTexto_(c.limite) + ', às ' + horaTxt_(cfg.PRAZO_HORA) + ', por este link:\n' + link + '\n\n' +
+          'Você só precisa do seu nome, data de nascimento e celular.\n\n' +
+          'Você recebe este e-mail porque deixou seu e-mail na inscrição. Só usamos para isso.\n\n' +
+          'Aho Mitakuye Oyasin'
+      });
+      aba.getRange(i + 2, 19).setValue(marcas ? marcas + ',' + tipo : tipo);
+      enviados++;
+    } catch (err) { log_('erro', 'e-mail lembrete linha ' + (i + 2) + ': ' + err.message); }
+  }
+  if (enviados) log_('lembrete-email', c.id + ' ' + tipo + ' ' + enviados);
 }
 
 function marcaAgenda_(c, coluna, valor) { aba_(ABAS.AGENDA).getRange(c.linha, coluna).setValue(valor); }

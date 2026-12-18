@@ -67,7 +67,7 @@
     var prox = null;
     for (var i = 0; i < ag.length; i++) if (ag[i].data >= hoje) { prox = ag[i]; break; }
     var s = { agenda: ag, valor: C.VALOR, inicio: '16:00', previa: true };
-    if (prox) s.proxima = { titulo: prox.titulo, data: prox.data, dataTexto: diaTexto(prox.data), inscricoesAbertas: true, confirmacaoAberta: true, encerradas: false, prazoTexto: diaTexto(prox.data) + ', às 9h', segundaTexto: diaTexto(somaDias(prox.data, -5)) };
+    if (prox) s.proxima = { titulo: prox.titulo, data: prox.data, dataTexto: diaTexto(prox.data), inscricoesAbertas: true, confirmacaoAberta: true, encerradas: false, prazoTexto: diaTexto(prox.data) + ', às 9h', segundaTexto: diaTexto(somaDias(prox.data, -5)), segunda: somaDias(prox.data, -5), limite: prox.data };
     return s;
   }
 
@@ -261,6 +261,7 @@
     if (!/^\d{2}\/\d{2}\/\d{4}$/.test(d.nascimento)) return 'Confira a data de nascimento (dia/mês/ano).';
     if (d.celular.replace(/\D/g, '').length !== 11) return 'Confira o celular com DDD, por exemplo (49) 9 9999-9999.';
     if (pagina !== 'confirmar') {
+      if (d.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email.trim())) return 'Confira o e-mail, ou deixe o campo em branco.';
       if (!d.jaConsagrou) return 'Diga se já consagrou ayahuasca.';
       if (d.jaConsagrou === 'sim' && !d.consagrouNoCeu) return 'Diga se já consagrou no Céu Caminhos do Amor.';
       if (!d.pernoite) return 'Diga se pretende pernoitar.';
@@ -277,7 +278,7 @@
     e.preventDefault();
     var d = {
       acao: pagina === 'confirmar' ? 'confirmar' : 'inscrever',
-      nome: valor('nome'), nascimento: valor('nascimento'), celular: valor('celular'),
+      nome: valor('nome'), nascimento: valor('nascimento'), celular: valor('celular'), email: valor('email'),
       jaConsagrou: valor('jaConsagrou'), consagrouNoCeu: valor('consagrouNoCeu'), pernoite: valor('pernoite'),
       carona: valor('carona'), cidade: '', lugares: '', autorizaContato: '',
       resposta: e.submitter ? e.submitter.value : 'vou',
@@ -350,6 +351,30 @@
       '&details=' + encodeURIComponent('Leve documento com foto, velas, papel higiênico, um alimento para a partilha, sua caneca e agasalho.');
   }
 
+  /* "Me lembra de confirmar": evento na segunda da confirmação, às 9h, com o link e o prazo. */
+  function lembrete(p) {
+    var d = p.segunda.replace(/-/g, '');
+    var titulo = 'Confirmar presença · ' + p.titulo + ' · Céu';
+    var link = location.origin + '/confirmar';
+    var det = 'Confirme sua presença até ' + p.prazoTexto + ': ' + link;
+    var gcal = 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(titulo) +
+      '&dates=' + d + 'T090000/' + d + 'T091500&ctz=America/Sao_Paulo&details=' + encodeURIComponent(det);
+    var ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Ceu Caminhos do Amor//Confirmacao//PT', 'BEGIN:VEVENT',
+      'UID:confirmar-' + d + '@ceucaminhosdoamor', 'DTSTAMP:' + new Date().toISOString().replace(/[-:]|\.\d{3}/g, ''),
+      'DTSTART;TZID=America/Sao_Paulo:' + d + 'T090000', 'DTEND;TZID=America/Sao_Paulo:' + d + 'T091500',
+      'SUMMARY:' + titulo, 'DESCRIPTION:' + det.replace(/,/g, '\\,'), 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Confirmar presença', 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+    var caixa = el('div', { 'class': 'ultimo lembrete' });
+    caixa.appendChild(el('h3', null, 'Me lembra de confirmar'));
+    caixa.appendChild(el('p', null, 'A confirmação abre na ' + p.segundaTexto + '. Coloque um lembrete na sua agenda pra não esquecer (prazo: ' + p.prazoTexto + ').'));
+    caixa.appendChild(el('a', { 'class': 'botao claro', href: gcal, target: '_blank', rel: 'noopener' }, 'Lembrete no Google Agenda'));
+    var b = el('a', { 'class': 'botao claro', href: '#', download: 'confirmar-presenca.ics' }, 'Lembrete no iPhone / Outlook');
+    b.addEventListener('click', function () {
+      b.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }));
+    });
+    caixa.appendChild(b);
+    return caixa;
+  }
+
   function mostrarResultado(d, res) {
     var caixa = $('caixa-form');
     var box = el('div', { 'class': 'resultado', role: 'status', tabindex: '-1' });
@@ -381,6 +406,7 @@
       }
     }
     var p = estado && estado.proxima;
+    if (d.acao === 'inscrever' && !res.confirmada && p && p.segunda && p.limite) box.appendChild(lembrete(p));
     if (p && !(d.acao === 'confirmar' && res.resposta !== 'Vou')) box.appendChild(el('a', { 'class': 'botao claro', href: linkAgenda(p.titulo, p.data), target: '_blank', rel: 'noopener' }, 'Salvar na minha agenda'));
     if (d.acao === 'inscrever') {
       var outra = el('button', { type: 'button', 'class': 'botao claro' }, 'Inscrever mais uma pessoa');

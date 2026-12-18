@@ -329,6 +329,39 @@ ctx.registraCidade_('Cidade Inventada');
 t('cidade fora da tabela entra sem direção', aba('Cidades').rows.filter(l => /inventada/i.test(l[0]))[0][1] === '');
 t('direções: tabela pronta + planilha manda', ctx.direcoes_()['chapeco'] === 'Sul' && ctx.direcoes_()['pinhalzinho'] === 'Via Pinhalzinho e Maravilha', ctx.direcoes_()['chapeco']);
 
+// ---------- e-mail opcional + lembretes ----------
+{
+  const cE = ctx.proxima_();
+  quando(cE.abre + 'T12:00:00-03:00'); M.cache = {};
+  const antesE = M.mails.length;
+  r = post({ ...base, nome: 'Eva Email Teste', celular: '49999990077', email: 'Eva.Teste@Exemplo.com ', tempo: 5000 });
+  const linhaE = () => aba('Inscrições').rows.find(l => l[2] === 'Eva Email Teste');
+  t('e-mail: gravado minúsculo na coluna R', r.ok && linhaE()[17] === 'eva.teste@exemplo.com', linhaE());
+  M.cache = {};
+  r = post({ ...base, nome: 'Eli Email Ruim', celular: '49999990078', email: 'isso nao e email', tempo: 5000 });
+  t('e-mail: inválido é recusado', !r.ok && /e-mail/i.test(r.msg), r);
+  M.cache = {};
+  r = post({ ...base, nome: 'Ana Sem Email', celular: '49999990079', tempo: 5000 });
+  t('e-mail: opcional', r.ok);
+  const stE = ctx.status_();
+  t('status expõe segunda e limite em ISO', stE.proxima && /^\d{4}-\d{2}-\d{2}$/.test(stE.proxima.segunda) && stE.proxima.limite === cE.data, stE.proxima);
+  quando(cE.segunda + 'T08:00:00-03:00'); ctx.rotinaHoraria();
+  t('e-mail: nada antes das 9h da segunda', !M.mails.slice(antesE).some(m => m.to === 'eva.teste@exemplo.com'));
+  quando(cE.segunda + 'T09:10:00-03:00'); ctx.rotinaHoraria();
+  let me = M.mails.slice(antesE).filter(m => m.to === 'eva.teste@exemplo.com');
+  t('e-mail: link e prazo na segunda', me.length === 1 && /\/confirmar/.test(me[0].body) && /9h/.test(me[0].body) && /Eva/.test(me[0].body), me);
+  t('e-mail: quem não deixou e-mail não recebe nada', !M.mails.slice(antesE).some(m => /Sem Email/.test(m.body)));
+  quando(cE.segunda + 'T11:10:00-03:00'); ctx.rotinaHoraria();
+  t('e-mail: segunda só uma vez', M.mails.slice(antesE).filter(m => m.to === 'eva.teste@exemplo.com').length === 1);
+  const sexta = ctx.somaDias_(cE.data, -1);
+  quando(sexta + 'T09:10:00-03:00'); ctx.rotinaHoraria();
+  me = M.mails.slice(antesE).filter(m => m.to === 'eva.teste@exemplo.com');
+  t('e-mail: lembrete de sexta pra quem não confirmou', me.length === 2 && /Amanhã/.test(me[1].body), me.map(m => m.subject));
+  quando(sexta + 'T12:10:00-03:00'); ctx.rotinaHoraria();
+  t('e-mail: sexta só uma vez', M.mails.slice(antesE).filter(m => m.to === 'eva.teste@exemplo.com').length === 2);
+  t('e-mail: marcas na coluna S', linhaE()[18] === 'seg,sex', linhaE()[18]);
+}
+
 // ---------- robustez ----------
 t('json inválido', JSON.parse(ctx.doPost({ postData: { contents: '{x' } }).s).ok === false);
 t('ação desconhecida', post({ acao: 'apagar' }).ok === false);

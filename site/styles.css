@@ -233,3 +233,5 @@ fieldset.campo{border:0;margin:0;padding:0;min-width:0}
 .nota-id .limpar{font:inherit;font-weight:500;color:var(--ceu-fundo);background:none;border:0;padding:6px 0;min-height:44px;text-decoration:underline;text-underline-offset:.2em;cursor:pointer}
 .nome-id{display:block;font-size:1.35rem;margin-bottom:6px;color:var(--terra)}.nota-id{text-align:center;margin:0 0 14px}
 .ultimo{margin:18px 0 6px;padding:18px;border-radius:var(--r-bloco);background:oklch(0.96 0.05 95);border:2px solid var(--sol);text-align:center}.ultimo h3{font-size:1.5rem;margin:0 0 8px;color:var(--terra)}.ultimo p{margin:0 0 12px}.ultimo .pequeno{font-size:.9rem;margin:12px 0 0;word-break:break-all}
+
+.opcional{font-weight:400;opacity:.7;font-size:.9em}.nota-campo{margin:6px 0 0;font-size:.88rem;opacity:.8}.lembrete .botao{margin-top:8px}
