@@ -77,6 +77,9 @@ h1,h2,h3{font-family:var(--titulo);font-weight:400;line-height:1.02;margin:0;let
 .ceu.curto{min-height:0;padding:var(--e6) 0 var(--e5)}
 .ceu.curto .logo{width:96px;margin-bottom:var(--e2)}
 .ceu.curto h1{font-size:clamp(3rem,8vw,5rem)}
+.ceu h1.fixo{font-size:clamp(2.5rem,7.4vw,5.4rem);max-width:15ch;margin-inline:auto}
+.ritual{text-align:center;display:grid;gap:10px;justify-items:center}.ritual .rotulo{margin:0;font-family:var(--titulo);font-size:clamp(1.6rem,4vw,2.2rem);color:var(--terra)}.ritual h2{font-size:clamp(1.5rem,3.6vw,2rem);margin-top:6px}.ritual .quando{margin:0;font-weight:500}
+.info details{border-top:1px solid oklch(0.35 0.03 40 / .15);padding:14px 0}.info details:last-child{border-bottom:1px solid oklch(0.35 0.03 40 / .15)}.info summary{cursor:pointer;font-weight:600;font-size:1.08rem;list-style:none;display:flex;justify-content:space-between;gap:12px}.info summary::after{content:"+";font-size:1.4rem;line-height:1;color:var(--ceu-fundo)}.info details[open] summary::after{content:"–"}.info p{margin:8px 0 0}.nota-previa{font-size:.9rem;color:#a0522d;margin:6px 0 10px}
 .ceu .aviso{margin:var(--e2) auto 0;font-size:1rem;color:var(--sol-claro);max-width:30rem}
 
 /* ---------- grade da página ---------- */
