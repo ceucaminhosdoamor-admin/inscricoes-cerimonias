@@ -219,3 +219,8 @@ fieldset.campo{border:0;margin:0;padding:0;min-width:0}
 .ritual{margin-bottom:var(--e5)}
 .ceu.confirma .foto img{max-height:48vh;object-position:50% 100%}@media(max-width:600px){.ceu.confirma .foto img{max-height:none}}
 .ceu.confirma .mio{padding-bottom:var(--e5)}
+
+.info details{border-top:1px solid oklch(0.35 0.03 40 / .15);padding:14px 0}.info details:last-child{border-bottom:1px solid oklch(0.35 0.03 40 / .15)}
+.info summary{cursor:pointer;font-weight:600;font-size:1.08rem;list-style:none;display:flex;justify-content:space-between;gap:12px}.info summary::-webkit-details-marker{display:none}
+.info summary::after{content:"+";font-size:1.4rem;line-height:1;color:var(--ceu-fundo)}.info details[open] summary::after{content:"–"}
+.info p{margin:10px 0 0}.info blockquote{margin:12px 0 0;padding-left:14px;border-left:3px solid var(--sol);font-style:italic}.info cite{display:block;font-style:normal;font-size:.92rem;margin-top:4px;color:var(--terra)}
