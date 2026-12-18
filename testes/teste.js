@@ -278,6 +278,13 @@ t('painel: sem "não vão"', !/não vão/i.test(cp.corpo) && /Inscritos/.test(cp
 t('painel: botões de PDF e planilha', /id="b-pdf"/.test(cp.corpo) && /id="b-csv"/.test(cp.corpo) && /window\.print/.test(cp.script));
 t('painel: três abas', /data-a="lista"/.test(cp.corpo) && /data-a="caronas"/.test(cp.corpo) && /data-a="pend"/.test(cp.corpo));
 t('painel: carona por carro (motorista + passageiro)', /Rita Leva Chapeco/.test(cp.corpo) && /Saulo Mesma Cidade/.test(cp.corpo) && /Chamar o motorista/.test(cp.corpo));
+t('caronas: botões com mensagem pronta pros dois lados', /Mensagem pro motorista/.test(cp.corpo) && /Mensagem pra Saulo/.test(cp.corpo) && /\?text=Ol%C3%A1%2C%20Rita/.test(cp.corpo));
+const cx0 = ctx.proxima_();
+const mm = ctx.msgsCarona_(cx0, { nome: 'Rita Leva', cidade: 'Chapecó', celular: '49991120002' }, { nome: 'Saulo Lima', cidade: 'Xaxim', celular: '49991120003' }, 'mesma direção');
+t('caronas: msg do motorista leva o contato de quem precisa', /^Olá, Rita!/.test(mm.motorista) && /Saulo Lima precisa de carona, saindo de Xaxim, que fica no mesmo caminho/.test(mm.motorista) && /\(49\) 9 9112-0003/.test(mm.motorista) && /foi o Céu que passou o contato/.test(mm.motorista), mm.motorista);
+t('caronas: msg de quem precisa leva o contato do motorista', /^Olá, Saulo!/.test(mm.passageiro) && /Rita Leva ofereceu carona saindo de Chapecó/.test(mm.passageiro) && /\(49\) 9 9112-0002/.test(mm.passageiro) && !/equipe/i.test(mm.motorista + mm.passageiro), mm.passageiro);
+const mm2 = ctx.msgsCarona_(cx0, { nome: 'Rita', cidade: 'Chapecó', celular: '49991120002' }, { nome: 'Saulo', cidade: 'chapeco', celular: '49991120003' }, 'mesma cidade');
+t('caronas: mesma cidade diz "também saindo de"', /também saindo de chapeco/.test(mm2.motorista) && /também saindo de Chapecó/.test(mm2.passageiro), mm2.motorista);
 const lis = [{ nome: 'Ana "Lu" Souza', idade: 17, celular: '49991234567', cidade: 'Chapecó', primeiraVez: true, fichaNova: true, pernoite: 'Sim', menor: true, carona: 'Preciso' }, { nome: '=CMD()', idade: 30, celular: '', cidade: '', primeiraVez: false, fichaNova: false, pernoite: 'Não', menor: false, carona: '' }];
 const csv = ctx.csvConfirmados_(lis);
 t('csv: BOM, ; e celular formatado', csv.charCodeAt(0) === 0xFEFF && /"Chegou";"Nome"/.test(csv) && /\(49\) 9 9123-4567/.test(csv), csv.slice(0, 120));

@@ -260,7 +260,7 @@ var CSS_PAINEL =
   'a.zap{display:inline-block;background:var(--verde);color:#fff;text-decoration:none;border-radius:999px;padding:3px 12px;font-size:13px;font-weight:600;white-space:nowrap}' +
   '.carro{background:var(--bg2);border:1px solid var(--linha);border-radius:16px;margin-bottom:12px;overflow:hidden}.carro .cab{display:flex;gap:12px;align-items:center;padding:14px 14px 10px}' +
   '.ico{font-size:26px}.cab h3{margin:0;font-size:17px}.cab small{color:var(--mudo)}.cab .lug{margin-left:auto;text-align:right}.vagas{display:flex;gap:4px;justify-content:flex-end;margin-bottom:2px}' +
-  '.v{width:14px;height:14px;border-radius:4px;background:var(--verde)}.v.vz{background:#3a3226}.carro .pas{border-top:1px solid var(--linha);padding:10px 14px;display:flex;align-items:center;gap:10px}.pas .n{flex:1}.pas.mot{background:#ffffff06}' +
+  '.v{width:14px;height:14px;border-radius:4px;background:var(--verde)}.v.vz{background:#3a3226}.carro .pas{border-top:1px solid var(--linha);padding:10px 14px;display:flex;align-items:center;gap:10px}.pas .n{flex:1}.pas.mot{background:#ffffff06}.msgs{display:flex;flex-direction:column;gap:6px;align-items:flex-end}' +
   '.sec{font:700 13px Cinzel,Georgia,serif;letter-spacing:.1em;text-transform:uppercase;color:var(--ouro);margin:22px 0 10px}.box{background:var(--bg2);border:1px solid var(--linha);border-radius:16px;padding:6px 14px}' +
   '.pend{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--linha)}.pend:first-child{border-top:0}.pend b{flex:1;font-weight:600}.pend small{color:var(--mudo);font-weight:400}' +
   '.vazio{color:var(--mudo);margin:4px 0 14px}.aviso{background:var(--bg2);border:1px solid var(--linha);border-radius:14px;padding:18px;margin-top:30px;text-align:center}.nota{color:var(--mudo);font-size:13px;text-align:center;margin-top:24px}' +
@@ -278,6 +278,30 @@ function paginaPainel_(titulo, corpo, script) {
 
 function zapLink_(cel, rotulo) {
   return cel ? '<a class="zap" target="_blank" rel="noopener noreferrer" href="' + esc_(zap_(cel)) + '">' + esc_(rotulo || 'WhatsApp') + '</a>' : '';
+}
+
+/** Botão de WhatsApp que já abre com a mensagem escrita. */
+function zapMsg_(cel, rotulo, texto) {
+  return cel ? '<a class="zap" target="_blank" rel="noopener noreferrer" href="' + esc_(zap_(cel) + '?text=' + encodeURIComponent(texto)) + '">' + esc_(rotulo) + '</a>' : '';
+}
+
+function primeiroNome_(nome) { return String(nome || '').trim().split(/\s+/)[0] || ''; }
+
+/** Mensagens prontas da carona. Uma vai pro motorista, outra pra quem precisa. Cada uma leva o contato da outra pessoa. */
+function msgsCarona_(c, mot, pas, motivo) {
+  var quando = c.titulo + ' (' + diaTexto_(c.data).toLowerCase() + ')';
+  var mesmaCidade = chaveCidade_(mot.cidade) === chaveCidade_(pas.cidade);
+  var caminhoPas = mesmaCidade ? 'também saindo de ' + pas.cidade : 'saindo de ' + pas.cidade + ', que fica no mesmo caminho';
+  var caminhoMot = mesmaCidade ? 'também saindo de ' + mot.cidade : 'saindo de ' + mot.cidade + ', pelo mesmo caminho';
+  var fim = 'Quando falarem, é só dizer que foi o Céu que passou o contato, assim ninguém estranha o número.\n\nGratidão! Aho Mitakuye Oyasin';
+  return {
+    motorista: 'Olá, ' + primeiroNome_(mot.nome) + '! Tudo bem? Aqui é do Céu Caminhos do Amor.\n\nVi que você ofereceu carona saindo de ' + mot.cidade + ' pra ' + quando + '. ' +
+      pas.nome + ' precisa de carona, ' + caminhoPas + '. Vou te passar o contato e também passar o seu pra ' + primeiroNome_(pas.nome) + ', ok?\n\n' +
+      'WhatsApp de ' + pas.nome + ': ' + celularTexto_(pas.celular) + '\n\n' + fim,
+    passageiro: 'Olá, ' + primeiroNome_(pas.nome) + '! Tudo bem? Aqui é do Céu Caminhos do Amor.\n\nVi que você precisa de carona saindo de ' + pas.cidade + ' pra ' + quando + '. ' +
+      mot.nome + ' ofereceu carona ' + caminhoMot + ', e ainda tem lugar no carro. Vou te passar o contato e também passar o seu pra ' + primeiroNome_(mot.nome) + ', ok?\n\n' +
+      'WhatsApp de ' + mot.nome + ': ' + celularTexto_(mot.celular) + '\n\n' + fim
+  };
 }
 
 function tag_(txt, tipo) { return '<span class="tag ' + (tipo || '') + '">' + esc_(txt) + '</span>'; }
@@ -353,13 +377,17 @@ function corpoPainel_() {
   h += '</div>';
 
   // ---- Caronas, um cartão por carro
-  h += '<div id="caronas" class="painel"><p class="dica"><b>Cada cartão é um carro.</b> Dentro dele aparecem as pessoas que pediram carona e moram na mesma cidade ou no mesmo caminho. Toque em WhatsApp pra juntar todo mundo.</p>';
+  h += '<div id="caronas" class="painel"><p class="dica"><b>Cada cartão é um carro.</b> Dentro dele aparecem as pessoas que pediram carona e moram na mesma cidade ou no mesmo caminho. Os botões já abrem o WhatsApp com a mensagem escrita, com o contato da outra pessoa: é só conferir e enviar.</p>';
   if (!carros.length) h += '<p class="vazio">Ninguém ofereceu carona ainda.</p>';
   carros.forEach(function (k) {
     var o = k.motorista, vagas = '';
     for (var i = 0; i < k.lugares; i++) vagas += '<span class="v' + (i < k.passageiros.length ? '' : ' vz') + '"></span>';
     h += '<div class="carro"><div class="cab"><div class="ico">🚗</div><div><h3>' + esc_(o.nome) + '</h3><small>sai de ' + esc_(o.cidade) + (k.passageiros.length ? ' · ' + esc_(k.passageiros[0].motivo) : '') + '</small></div><div class="lug"><div class="vagas">' + vagas + '</div><small>' + k.passageiros.length + ' de ' + k.lugares + ' lugares ocupados</small></div></div>';
-    k.passageiros.forEach(function (x) { h += '<div class="pas"><span class="n">' + esc_(x.p.nome) + '</span>' + zapLink_(x.p.celular) + '</div>'; });
+    k.passageiros.forEach(function (x) {
+      var m = msgsCarona_(c, o, x.p, x.motivo);
+      h += '<div class="pas"><span class="n">' + esc_(x.p.nome) + '<br><small>sai de ' + esc_(x.p.cidade) + '</small></span><span class="msgs">' +
+        zapMsg_(o.celular, 'Mensagem pro motorista', m.motorista) + zapMsg_(x.p.celular, 'Mensagem pra ' + primeiroNome_(x.p.nome), m.passageiro) + '</span></div>';
+    });
     if (!k.passageiros.length) h += '<div class="pas"><span class="n"><small>Ninguém pediu carona por esse caminho ainda.</small></span></div>';
     h += '<div class="pas mot"><span class="n"><small>Motorista</small></span>' + zapLink_(o.celular, 'Chamar o motorista') + '</div></div>';
   });
