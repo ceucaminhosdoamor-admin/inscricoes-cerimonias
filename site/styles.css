@@ -224,3 +224,9 @@ fieldset.campo{border:0;margin:0;padding:0;min-width:0}
 .info summary{cursor:pointer;font-weight:600;font-size:1.08rem;list-style:none;display:flex;justify-content:space-between;gap:12px}.info summary::-webkit-details-marker{display:none}
 .info summary::after{content:"+";font-size:1.4rem;line-height:1;color:var(--ceu-fundo)}.info details[open] summary::after{content:"–"}
 .info p{margin:10px 0 0}.info blockquote{margin:12px 0 0;padding-left:14px;border-left:3px solid var(--sol);font-style:italic}.info cite{display:block;font-style:normal;font-size:.92rem;margin-top:4px;color:var(--terra)}
+
+.ceu.aerea{min-height:min(62vh,520px);padding:var(--e6) 0}
+.ceu.aerea::before{background:linear-gradient(180deg,oklch(0.18 0.04 240 / .55) 0%,oklch(0.18 0.04 240 / .35) 40%,oklch(0.18 0.04 240 / .78) 100%)}
+.ceu.aerea .foto img{object-position:50% 45%}
+.ceu.aerea .logo{width:clamp(80px,12vw,110px);margin-bottom:var(--e2)}
+.ceu.aerea h1.fixo{text-shadow:0 3px 24px oklch(0.15 0.04 240 / .8)}
