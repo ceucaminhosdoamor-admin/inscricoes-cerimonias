@@ -404,5 +404,14 @@ t('dia texto', ctx.diaTexto_('2027-02-06') === 'sábado, 6 de fevereiro');
   M.props.ALERTAS = '[]';
   M.cache = {};
 }
+// ---------- números para o widget ----------
+{
+  M.cache = {};
+  const nu = JSON.parse(ctx.doGet({ parameter: { acao: 'numeros' } }).s);
+  const txt = JSON.stringify(nu);
+  t('widget: números da próxima cerimônia', nu.ok && nu.proxima && typeof nu.n.inscritos === 'number' && nu.n.inscritos === ctx.contagem_(nu.proxima.id).inscritos && nu.n.inscritos > 0, nu);
+  t('widget: sem nome, celular nem menores', !/Mariana|49998|termo|celular|nome/i.test(txt), txt);
+  t('widget: fase conhecida', ['antes', 'inscricao', 'confirmacao', 'encerrada'].includes(nu.proxima.fase), nu.proxima);
+}
 console.log(`\n${ok} ok, ${falhas} falhas`);
 process.exit(falhas ? 1 : 0);

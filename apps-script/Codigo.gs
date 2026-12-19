@@ -157,6 +157,7 @@ function doGet(e) {
   var acao = e && e.parameter && e.parameter.acao;
   if (acao === 'status') return json_(status_());
   if (acao === 'painel') return painel_(e.parameter.k);
+  if (acao === 'numeros') return json_(numeros_());
   return json_({ ok: true, msg: 'Céu Caminhos do Amor' });
 }
 
@@ -560,6 +561,35 @@ function status_() {
     };
   }
   cache.put('status', JSON.stringify(r), 300);
+  return r;
+}
+
+/**
+ * Números da próxima cerimônia para o widget do celular: ...exec?acao=numeros
+ * Só contagens, nunca nome, celular, idade ou cidade. Sem a contagem de menores.
+ * Fica em cache por 2 minutos para não pesar na planilha.
+ */
+function numeros_() {
+  var cache = CacheService.getScriptCache();
+  var guardado = cache.get('numeros');
+  if (guardado) return JSON.parse(guardado);
+  var agora = agora_();
+  var c = proxima_(agora);
+  var r = { ok: true };
+  if (c) {
+    var n = contagem_(c.id);
+    r.proxima = {
+      id: c.id, titulo: c.titulo, data: c.data, dataTexto: diaTexto_(c.data),
+      fase: agora < c.abreEm ? 'antes' : agora >= c.prazo ? 'encerrada' : agora >= c.confirmaDesde ? 'confirmacao' : 'inscricao',
+      abre: c.abre, segunda: c.segunda, limite: c.limite, prazoHora: horaTxt_(config_().PRAZO_HORA)
+    };
+    r.n = {
+      inscritos: n.inscritos, confirmados: n.vou, aguardando: n.aguardando, naoVao: n.naoVou,
+      primeiraVez: n.pulseira, fichaNova: n.fichaNova, pernoite: n.pernoite, talvez: n.talvez,
+      pedemCarona: n.pedemCarona, oferecemCarona: n.oferecemCarona
+    };
+  }
+  cache.put('numeros', JSON.stringify(r), 120);
   return r;
 }
 
