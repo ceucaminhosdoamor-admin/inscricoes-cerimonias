@@ -31,10 +31,13 @@ jobs:
           SCRIPT_ID: ${{ secrets.APPS_SCRIPT_ID }}
           DEPLOYMENT_ID: ${{ secrets.APPS_SCRIPT_DEPLOYMENT_ID }}
         run: |
-          npm i -g @google/clasp@2
+          npm i -g @google/clasp@2.5.0 --ignore-scripts
           printf '%s' "$CLASPRC_JSON" > ~/.clasprc.json
           cd apps-script
           printf '{"scriptId":"%s","rootDir":"."}' "$SCRIPT_ID" > .clasp.json
           clasp push -f
           clasp deploy -i "$DEPLOYMENT_ID" -d "auto $(git rev-parse --short HEAD)"
           rm -f ~/.clasprc.json .clasp.json
+      - name: Apagar a credencial mesmo se algo falhar
+        if: always()
+        run: rm -f ~/.clasprc.json apps-script/.clasp.json

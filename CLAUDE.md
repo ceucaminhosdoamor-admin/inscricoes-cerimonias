@@ -84,6 +84,7 @@ Celular é gravado só com dígitos (11), datas como texto `aaaa-mm-dd`. Fuso fi
 - O site **nunca recebe dados pessoais de volta**. `doGet ?acao=status` só devolve agenda, valor e janelas.
 - Inscrição repetida do mesmo celular só atualiza a linha e responde igual (não revela se alguém já estava inscrito).
 - Confirmar exige celular + data de nascimento iguais aos da inscrição.
+- Ninguém é travado por errar a própria data (busca segue com o limite antigo de 8 em 10 min). Em vez de bloquear, o painel mostra em Pendências "Conferir com a pessoa" quando um celular soma 6 erros de data em 6 h ou quando uma nova inscrição troca a data de nascimento (Propriedade ALERTAS, 14 dias). Decisão do Vítão em 19/12/2026. O toque em "Entrar no grupo" responde sempre igual. Envio acima de 8 KB é recusado.
 - Campo-isca `empresa`, tempo mínimo de 3 s, 1 envio por celular a cada 20 s, 40 envios por minuto no total.
 - Textos que começam com `= + - @` são gravados com apóstrofo (sem fórmula). O nome não aceita `< > { } [ ] \ / = @ # $ % ^ * _ | ~` \`.
 - Saídas do script em HTML passam por `esc_()`. No site, conteúdo dinâmico só com `textContent`.
