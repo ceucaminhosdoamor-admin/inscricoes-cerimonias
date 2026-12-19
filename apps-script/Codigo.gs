@@ -162,8 +162,11 @@ function doGet(e) {
 
 function doPost(e) {
   var dados;
+  var bruto = (e && e.postData && e.postData.contents) || '{}';
+  if (bruto.length > 8000) return json_({ ok: false, msg: 'Envio grande demais. Atualize a página e tente de novo.' });
   try {
-    dados = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    dados = JSON.parse(bruto);
+    if (!dados || typeof dados !== 'object' || Array.isArray(dados)) throw new Error('formato');
   } catch (err) {
     return json_({ ok: false, msg: 'Não conseguimos ler o envio. Atualize a página e tente de novo.' });
   }
@@ -225,7 +228,8 @@ function trocarChavePainel() {
 function painel_(k) {
   var html;
   if (!chaveConfere_(k)) {
-    log_('painel', 'acesso negado');
+    var cachePainel = CacheService.getScriptCache();
+    if (!cachePainel.get('painel-negado')) { cachePainel.put('painel-negado', '1', 600); log_('painel', 'acesso negado'); }
     html = paginaPainel_('Painel do Céu', '<p class="aviso">Esta página é só da equipe do Céu. Peça o link completo para quem cuida do sistema.</p>');
   } else {
     try { var pg = corpoPainel_(); html = paginaPainel_('Painel do Céu', pg.corpo, pg.script); }
@@ -730,6 +734,7 @@ function confirmar_(dados) {
   if (!celular) return { ok: false, msg: 'Confira o celular com DDD, por exemplo (49) 9 9999-9999.' };
   if (!nasc) return { ok: false, msg: 'Confira a data de nascimento (dia/mês/ano).' };
   if (!resposta) return { ok: false, msg: 'Escolha se você vem ou não.' };
+  if (tentativasEsgotadas_(celular)) return { ok: false, msg: MSG_TENTATIVAS };
 
   var barreira = barreiras_(dados, celular);
   if (barreira) return { ok: false, msg: barreira };
@@ -758,6 +763,7 @@ function confirmar_(dados) {
   } finally {
     lock.releaseLock();
   }
+  contaTentativaErrada_(celular);
   return { ok: false, msg: 'Não encontramos inscrição para ' + c.titulo + ' com esse celular e essa data de nascimento. Confira os dados ou faça a inscrição.' };
 }
 
@@ -765,13 +771,15 @@ function confirmar_(dados) {
 function grupoToque_(dados) {
   var celular = normalizaCelular_(dados.celular);
   var nasc = normalizaNascimento_(dados.nascimento);
-  if (!celular || !nasc || limpaTexto_(dados.empresa)) return { ok: false };
+  // Responde sempre igual: não serve para descobrir se um celular + nascimento estão inscritos.
+  if (!celular || !nasc || limpaTexto_(dados.empresa)) return { ok: true };
   var cache = CacheService.getScriptCache();
   var chave = 'grupo-' + celular;
   if (cache.get(chave)) return { ok: true };
   cache.put(chave, '1', 30);
+  if (limiteGeral_()) return { ok: true };
   var c = proxima_(agora_());
-  if (!c) return { ok: false };
+  if (!c) return { ok: true };
   var aba = aba_(ABAS.INSCRICOES);
   var linhas = ler_(aba);
   var carimbo = Utilities.formatDate(agora_(), TZ, 'yyyy-MM-dd HH:mm');
@@ -783,7 +791,7 @@ function grupoToque_(dados) {
       return { ok: true };
     }
   }
-  return { ok: false };
+  return { ok: true };
 }
 
 /** Passo 1 da confirmação: acha a inscrição e devolve o nome pra pessoa conferir. Só com celular e nascimento certos. */
@@ -794,10 +802,8 @@ function buscar_(dados) {
   if (!celular) return { ok: false, msg: 'Confira o celular com DDD, por exemplo (49) 9 9999-9999.' };
   if (!nasc) return { ok: false, msg: 'Confira a data de nascimento (dia/mês/ano).' };
   if (limpaTexto_(dados.empresa)) return { ok: false, msg: 'Não foi possível registrar.' };
-  var cache = CacheService.getScriptCache();
-  var chave = 'busca-' + celular;
-  var tentativas = Number(cache.get(chave) || 0);
-  if (tentativas >= 8) return { ok: false, msg: 'Muitas tentativas com este celular. Aguarde alguns minutos ou fale com o Céu no privado.' };
+  if (tentativasEsgotadas_(celular)) return { ok: false, msg: MSG_TENTATIVAS };
+  if (limiteGeral_()) return { ok: false, msg: 'Muita gente enviando agora. Tente de novo em um minuto.' };
   var c = proxima_(agora);
   if (!c) return { ok: false, msg: 'Não há cerimônia aguardando confirmação agora.' };
   if (agora < c.confirmaDesde) return { ok: false, msg: 'A confirmação para ' + c.titulo + ' abre na ' + diaTexto_(c.segunda) + '.' };
@@ -809,8 +815,39 @@ function buscar_(dados) {
       return { ok: true, nome: String(l[2]).replace(/^'/, ''), artigo: artigo_(c.titulo), titulo: c.titulo, dataTexto: diaTexto_(c.data) };
     }
   }
-  cache.put(chave, String(tentativas + 1), 600);
+  contaTentativaErrada_(celular);
   return { ok: false, msg: 'Não encontramos inscrição para ' + c.titulo + ' com esse celular e essa data de nascimento. Confira os dados ou faça a inscrição.' };
+}
+
+/*
+ * Contra adivinhação da data de nascimento: buscar e confirmar dividem o mesmo contador por celular.
+ * Até 5 erros a cada 10 minutos e até 12 a cada 6 horas. Quem erra a própria data não chega nisso;
+ * quem tenta adivinhar a de outra pessoa levaria meses.
+ */
+var MSG_TENTATIVAS = 'Muitas tentativas com este celular. Aguarde um pouco ou fale com o Céu no privado.';
+
+function tentativasEsgotadas_(celular) {
+  var cache = CacheService.getScriptCache();
+  return Number(cache.get('busca-' + celular) || 0) >= 5 || Number(cache.get('busca6h-' + celular) || 0) >= 12;
+}
+
+function contaTentativaErrada_(celular) {
+  var cache = CacheService.getScriptCache();
+  var curto = Number(cache.get('busca-' + celular) || 0) + 1;
+  var longo = Number(cache.get('busca6h-' + celular) || 0) + 1;
+  cache.put('busca-' + celular, String(curto), 600);
+  cache.put('busca6h-' + celular, String(longo), 21600);
+  if (longo === 12) log_('limite', 'tentativas de confirmação esgotadas para um celular');
+}
+
+/** Limite geral de consultas por minuto (buscar e grupo), separado do limite das inscrições. */
+function limiteGeral_() {
+  var cache = CacheService.getScriptCache();
+  var k = 'consulta-' + Utilities.formatDate(agora_(), TZ, 'yyyyMMddHHmm');
+  var n = Number(cache.get(k) || 0);
+  if (n >= 60) return true;
+  cache.put(k, String(n + 1), 120);
+  return false;
 }
 
 /* =========================== Rotina de hora em hora ========================= */

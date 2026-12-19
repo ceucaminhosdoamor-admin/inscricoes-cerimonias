@@ -311,7 +311,11 @@ const nasAlvo = aba('Inscrições').rows.find(l => l[2] === alvo.nome)[3];
 const rg = post({ acao: 'grupo', celular: alvo.celular, nascimento: String(nasAlvo).split('-').reverse().join('/'), empresa: '', tempo: 9999 });
 t('grupo: toque marcado na planilha', rg.ok && !!aba('Inscrições').rows.find(l => l[2] === alvo.nome)[16], rg);
 t('grupo: quem tocou sai da lista', !ctx.corpoPainel_().corpo.split('Ainda não entrou no grupo')[1].split('Pedir pra entrar').slice(0, -1).join('').includes(alvo.nome));
-t('grupo: celular desconhecido não marca nada', !post({ acao: 'grupo', celular: '49900001111', nascimento: '01/01/1990', empresa: '', tempo: 9999 }).ok);
+{
+  const antes = JSON.stringify(aba('Inscrições').rows);
+  const rd = post({ acao: 'grupo', celular: '49900001111', nascimento: '01/01/1990', empresa: '', tempo: 9999 });
+  t('grupo: celular desconhecido não marca nada e responde igual (sem revelar quem está inscrito)', rd.ok === rg.ok && JSON.stringify(rd) === JSON.stringify(rg) && JSON.stringify(aba('Inscrições').rows) === antes, rd);
+}
 const mg = ctx.msgGrupo_(cg, { nome: 'Maria Souza' });
 t('msg grupo: convite + link de confirmação, sem "equipe"', /^Olá, Maria!/.test(mg) && /chat\.whatsapp\.com/.test(mg) && /\/confirmar/.test(mg) && !/equipe/i.test(mg), mg);
 const lis = [{ nome: 'Ana "Lu" Souza', idade: 17, celular: '49991234567', cidade: 'Chapecó', primeiraVez: true, fichaNova: true, pernoite: 'Sim', menor: true, carona: 'Preciso' }, { nome: '=CMD()', idade: 30, celular: '', cidade: '', primeiraVez: false, fichaNova: false, pernoite: 'Não', menor: false, carona: '' }];
@@ -368,5 +372,33 @@ t('ação desconhecida', post({ acao: 'apagar' }).ok === false);
 t('escape html', ctx.esc_('<b>"x"&') === '&lt;b&gt;&quot;x&quot;&amp;');
 t('dia texto', ctx.diaTexto_('2027-02-06') === 'sábado, 6 de fevereiro');
 
+
+// ---------- segurança (19/12/2026) ----------
+{
+  const grande = JSON.parse(ctx.doPost({ postData: { contents: JSON.stringify({ acao: 'buscar', x: 'a'.repeat(9000) }) } }).s);
+  t('seg: envio grande demais é recusado', !grande.ok && /grande demais/.test(grande.msg), grande);
+  const arr = JSON.parse(ctx.doPost({ postData: { contents: '[1,2]' } }).s);
+  t('seg: envio que não é objeto é recusado sem erro interno', !arr.ok && /ler o envio/.test(arr.msg), arr);
+  const nulo = JSON.parse(ctx.doPost({ postData: { contents: 'null' } }).s);
+  t('seg: envio null é recusado sem erro interno', !nulo.ok && /ler o envio/.test(nulo.msg), nulo);
+  // Adivinhar nascimento pela confirmação: erros contam no mesmo limite da busca.
+  const vit = '49966665555';
+  M.cache = {};
+  let ultima;
+  for (let i = 0; i < 5; i++) { M.cache['cel-' + vit] = null; ultima = post({ acao: 'confirmar', celular: vit, nascimento: '0' + (i + 1) + '/01/1990', resposta: 'nao', tempo: 5000, empresa: '' }); }
+  M.cache['cel-' + vit] = null;
+  const bloq = post({ acao: 'confirmar', celular: vit, nascimento: '09/09/1990', resposta: 'nao', tempo: 5000, empresa: '' });
+  const bloqB = post({ acao: 'buscar', celular: vit, nascimento: '09/09/1990', tempo: 5000, empresa: '' });
+  t('seg: confirmar errado 5x bloqueia novas tentativas', /Muitas tentativas/.test(bloq.msg), [ultima, bloq]);
+  t('seg: o bloqueio da confirmação vale também para a busca', /Muitas tentativas/.test(bloqB.msg), bloqB);
+  // Limite longo: 12 erros em 6 horas, mesmo esperando os 10 minutos.
+  const vit2 = '49966664444';
+  M.cache = {};
+  for (let i = 0; i < 12; i++) { M.cache['busca-' + vit2] = null; post({ acao: 'buscar', celular: vit2, nascimento: '01/02/19' + (60 + i), tempo: 5000, empresa: '' }); }
+  M.cache['busca-' + vit2] = null;
+  const longo = post({ acao: 'buscar', celular: vit2, nascimento: '01/02/1999', tempo: 5000, empresa: '' });
+  t('seg: limite de 12 erros em 6 horas por celular', /Muitas tentativas/.test(longo.msg), longo);
+  M.cache = {};
+}
 console.log(`\n${ok} ok, ${falhas} falhas`);
 process.exit(falhas ? 1 : 0);
