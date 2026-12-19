@@ -1,0 +1,40 @@
+# Publica o Codigo.gs no Apps Script sozinho a cada push em main que mexe em apps-script/.
+# Mantém a MESMA implantação (o link /exec não muda). Precisa de 3 segredos no GitHub:
+#   CLASPRC_JSON, APPS_SCRIPT_ID, APPS_SCRIPT_DEPLOYMENT_ID  (passo a passo no docs/PUBLICAR-APPS-SCRIPT.md)
+name: Publicar Apps Script
+on:
+  push:
+    branches: [main]
+    paths: ['apps-script/**', 'testes/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: apps-script-deploy
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Testes (se falhar, nada é publicado)
+        run: node testes/teste.js
+      - name: Checar segredos
+        id: seg
+        env: { A: '${{ secrets.CLASPRC_JSON }}', B: '${{ secrets.APPS_SCRIPT_ID }}', C: '${{ secrets.APPS_SCRIPT_DEPLOYMENT_ID }}' }
+        run: |
+          if [ -z "$A" ] || [ -z "$B" ] || [ -z "$C" ]; then echo "faltam=1" >> "$GITHUB_OUTPUT"; echo "::warning::Segredos do Apps Script ainda não configurados; nada publicado."; fi
+      - name: Publicar na implantação atual
+        if: steps.seg.outputs.faltam != '1'
+        env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+          SCRIPT_ID: ${{ secrets.APPS_SCRIPT_ID }}
+          DEPLOYMENT_ID: ${{ secrets.APPS_SCRIPT_DEPLOYMENT_ID }}
+        run: |
+          npm i -g @google/clasp@2
+          printf '%s' "$CLASPRC_JSON" > ~/.clasprc.json
+          cd apps-script
+          printf '{"scriptId":"%s","rootDir":"."}' "$SCRIPT_ID" > .clasp.json
+          clasp push -f
+          clasp deploy -i "$DEPLOYMENT_ID" -d "auto $(git rev-parse --short HEAD)"
+          rm -f ~/.clasprc.json .clasp.json
