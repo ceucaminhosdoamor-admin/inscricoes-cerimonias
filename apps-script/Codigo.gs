@@ -387,7 +387,8 @@ function corpoPainel_() {
   s.semCarona.concat(s.ofertas).forEach(function (p) { if (!p.direcao) semDir[p.cidade] = true; });
   var cidades = Object.keys(semDir);
   var menores = lista.filter(function (p) { return p.menor; });
-  var nPend = (espera.length ? 1 : 0) + (menores.length ? 1 : 0) + (cidades.length ? 1 : 0);
+  var alertas = alertas_();
+  var nPend = (espera.length ? 1 : 0) + (menores.length ? 1 : 0) + (cidades.length ? 1 : 0) + (alertas.length ? 1 : 0);
   h += '<div class="abas"><button class="on" data-a="lista">Lista do dia <i>' + lista.length + '</i></button><button data-a="caronas">Caronas <i>' + (carros.length + s.semCarona.length) + '</i></button><button data-a="pend">Pendências <i>' + nPend + '</i></button></div>';
 
   // ---- Lista do dia
@@ -434,6 +435,15 @@ function corpoPainel_() {
   // ---- Pendências
   h += '<div id="pend" class="painel"><div class="box">';
   if (!nPend) h += '<p class="vazio" style="margin:12px 0">Tudo em dia. Nada pendente.</p>';
+  if (alertas.length) {
+    var nomes = {};
+    ler_(aba_(ABAS.IRMAOS)).forEach(function (r) { nomes[soDigitos_(r[0])] = String(r[1] || '').replace(/^'/, ''); });
+    h += '<div class="sec" style="margin-top:6px">Conferir com a pessoa (' + alertas.length + ')</div><p class="dica">Pode ser só alguém que esqueceu a própria data, ou outra pessoa mexendo na inscrição. Uma mensagem no privado resolve. Somem sozinhos em 14 dias.</p>';
+    alertas.slice().reverse().forEach(function (a) {
+      var q = String(a.quando).split(' ');
+      h += '<div class="pend"><b>' + esc_(nomes[a.celular] || celularTexto_(a.celular)) + '<br><small>' + esc_(q[0].split('-').reverse().join('/') + ' ' + (q[1] || '') + ' · ' + a.motivo) + '</small></b>' + zapLink_(a.celular, 'WhatsApp') + '</div>';
+    });
+  }
   if (espera.length) {
     h += '<div class="sec" style="margin-top:6px">' + espera.length + ' ' + (espera.length === 1 ? 'pessoa ainda não confirmou' : 'pessoas ainda não confirmaram') + '</div>';
     espera.slice().sort(function (a, b) { return String(a.nome).localeCompare(String(b.nome), 'pt-BR', { sensitivity: 'base' }); }).forEach(function (p) {
@@ -680,6 +690,8 @@ function inscrever_(dados) {
     var respondido = naSemana ? carimbo : '';
     if (existente >= 0) {
       var antiga = linhas[existente];
+      var nascAntigo = normalizaDia_(antiga[3]);
+      if (nascAntigo && nascAntigo !== nasc) registraAlerta_(celular, 'nova inscrição trocou a data de nascimento (antes ' + nascAntigo.split('-').reverse().join('/') + ')');
       if (antiga[9] && antiga[9] !== 'Aguardando') { resposta = antiga[9]; respondido = antiga[10]; }
       aba.getRange(existente + 2, 3, 1, 14).setValues([[seguro_(nome), nasc, idade, celular, jaConsagrou, noCeu, pernoite, resposta, respondido, carimbo, carona, seguro_(cidade), lugares, autoriza]]);
       if (email && email !== String(antiga[17] || '')) aba.getRange(existente + 2, 18, 1, 2).setValues([[email, '']]);
@@ -734,7 +746,6 @@ function confirmar_(dados) {
   if (!celular) return { ok: false, msg: 'Confira o celular com DDD, por exemplo (49) 9 9999-9999.' };
   if (!nasc) return { ok: false, msg: 'Confira a data de nascimento (dia/mês/ano).' };
   if (!resposta) return { ok: false, msg: 'Escolha se você vem ou não.' };
-  if (tentativasEsgotadas_(celular)) return { ok: false, msg: MSG_TENTATIVAS };
 
   var barreira = barreiras_(dados, celular);
   if (barreira) return { ok: false, msg: barreira };
@@ -763,7 +774,7 @@ function confirmar_(dados) {
   } finally {
     lock.releaseLock();
   }
-  contaTentativaErrada_(celular);
+  contaErroData_(celular);
   return { ok: false, msg: 'Não encontramos inscrição para ' + c.titulo + ' com esse celular e essa data de nascimento. Confira os dados ou faça a inscrição.' };
 }
 
@@ -802,8 +813,10 @@ function buscar_(dados) {
   if (!celular) return { ok: false, msg: 'Confira o celular com DDD, por exemplo (49) 9 9999-9999.' };
   if (!nasc) return { ok: false, msg: 'Confira a data de nascimento (dia/mês/ano).' };
   if (limpaTexto_(dados.empresa)) return { ok: false, msg: 'Não foi possível registrar.' };
-  if (tentativasEsgotadas_(celular)) return { ok: false, msg: MSG_TENTATIVAS };
-  if (limiteGeral_()) return { ok: false, msg: 'Muita gente enviando agora. Tente de novo em um minuto.' };
+  var cache = CacheService.getScriptCache();
+  var chave = 'busca-' + celular;
+  var tentativas = Number(cache.get(chave) || 0);
+  if (tentativas >= 8) return { ok: false, msg: 'Muitas tentativas com este celular. Aguarde alguns minutos ou fale com o Céu no privado.' };
   var c = proxima_(agora);
   if (!c) return { ok: false, msg: 'Não há cerimônia aguardando confirmação agora.' };
   if (agora < c.confirmaDesde) return { ok: false, msg: 'A confirmação para ' + c.titulo + ' abre na ' + diaTexto_(c.segunda) + '.' };
@@ -815,30 +828,44 @@ function buscar_(dados) {
       return { ok: true, nome: String(l[2]).replace(/^'/, ''), artigo: artigo_(c.titulo), titulo: c.titulo, dataTexto: diaTexto_(c.data) };
     }
   }
-  contaTentativaErrada_(celular);
+  cache.put(chave, String(tentativas + 1), 600);
+  contaErroData_(celular);
   return { ok: false, msg: 'Não encontramos inscrição para ' + c.titulo + ' com esse celular e essa data de nascimento. Confira os dados ou faça a inscrição.' };
 }
 
 /*
- * Contra adivinhação da data de nascimento: buscar e confirmar dividem o mesmo contador por celular.
- * Até 5 erros a cada 10 minutos e até 12 a cada 6 horas. Quem erra a própria data não chega nisso;
- * quem tenta adivinhar a de outra pessoa levaria meses.
+ * Alerta para a equipe, sem travar ninguém: quem erra a própria data segue tentando como antes.
+ * Se um celular acumula muitos erros de data (busca + confirmação) em 6 horas, ou se uma nova
+ * inscrição troca a data de nascimento de quem já estava inscrito, o painel mostra em Pendências
+ * para a equipe conferir com a pessoa no privado. Fica guardado nas Propriedades do script por 14 dias.
  */
-var MSG_TENTATIVAS = 'Muitas tentativas com este celular. Aguarde um pouco ou fale com o Céu no privado.';
+var ALERTA_ERROS = 6;
 
-function tentativasEsgotadas_(celular) {
+function contaErroData_(celular) {
   var cache = CacheService.getScriptCache();
-  return Number(cache.get('busca-' + celular) || 0) >= 5 || Number(cache.get('busca6h-' + celular) || 0) >= 12;
+  var n = Number(cache.get('erros6h-' + celular) || 0) + 1;
+  cache.put('erros6h-' + celular, String(n), 21600);
+  if (n === ALERTA_ERROS) registraAlerta_(celular, ALERTA_ERROS + ' tentativas com data de nascimento errada em poucas horas');
 }
 
-function contaTentativaErrada_(celular) {
-  var cache = CacheService.getScriptCache();
-  var curto = Number(cache.get('busca-' + celular) || 0) + 1;
-  var longo = Number(cache.get('busca6h-' + celular) || 0) + 1;
-  cache.put('busca-' + celular, String(curto), 600);
-  cache.put('busca6h-' + celular, String(longo), 21600);
-  if (longo === 12) log_('limite', 'tentativas de confirmação esgotadas para um celular');
+function alertas_() {
+  var lista;
+  try { lista = JSON.parse(PropertiesService.getScriptProperties().getProperty('ALERTAS') || '[]'); } catch (e) { lista = []; }
+  var limite = Utilities.formatDate(new Date(agora_().getTime() - 14 * 864e5), TZ, 'yyyy-MM-dd HH:mm');
+  return (Array.isArray(lista) ? lista : []).filter(function (a) { return a && a.quando >= limite; });
 }
+
+function registraAlerta_(celular, motivo) {
+  try {
+    var lista = alertas_();
+    lista.push({ quando: Utilities.formatDate(agora_(), TZ, 'yyyy-MM-dd HH:mm'), celular: celular, motivo: motivo });
+    PropertiesService.getScriptProperties().setProperty('ALERTAS', JSON.stringify(lista.slice(-30)));
+    log_('alerta', motivo.replace(/\(antes .*\)/, ''));
+  } catch (e) { /* alerta nunca derruba o envio */ }
+}
+
+/** Limpa os alertas depois que a equipe conferiu (Extensões > Apps Script > rodar limparAlertas). */
+function limparAlertas() { PropertiesService.getScriptProperties().setProperty('ALERTAS', '[]'); }
 
 /** Limite geral de consultas por minuto (buscar e grupo), separado do limite das inscrições. */
 function limiteGeral_() {

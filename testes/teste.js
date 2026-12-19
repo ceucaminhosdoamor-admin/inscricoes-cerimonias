@@ -381,23 +381,27 @@ t('dia texto', ctx.diaTexto_('2027-02-06') === 'sábado, 6 de fevereiro');
   t('seg: envio que não é objeto é recusado sem erro interno', !arr.ok && /ler o envio/.test(arr.msg), arr);
   const nulo = JSON.parse(ctx.doPost({ postData: { contents: 'null' } }).s);
   t('seg: envio null é recusado sem erro interno', !nulo.ok && /ler o envio/.test(nulo.msg), nulo);
-  // Adivinhar nascimento pela confirmação: erros contam no mesmo limite da busca.
+  // Errar a própria data nunca trava: a equipe recebe um alerta no painel.
   const vit = '49966665555';
-  M.cache = {};
+  M.cache = {}; M.props.ALERTAS = '[]';
   let ultima;
-  for (let i = 0; i < 5; i++) { M.cache['cel-' + vit] = null; ultima = post({ acao: 'confirmar', celular: vit, nascimento: '0' + (i + 1) + '/01/1990', resposta: 'nao', tempo: 5000, empresa: '' }); }
-  M.cache['cel-' + vit] = null;
-  const bloq = post({ acao: 'confirmar', celular: vit, nascimento: '09/09/1990', resposta: 'nao', tempo: 5000, empresa: '' });
-  const bloqB = post({ acao: 'buscar', celular: vit, nascimento: '09/09/1990', tempo: 5000, empresa: '' });
-  t('seg: confirmar errado 5x bloqueia novas tentativas', /Muitas tentativas/.test(bloq.msg), [ultima, bloq]);
-  t('seg: o bloqueio da confirmação vale também para a busca', /Muitas tentativas/.test(bloqB.msg), bloqB);
-  // Limite longo: 12 erros em 6 horas, mesmo esperando os 10 minutos.
-  const vit2 = '49966664444';
+  for (let i = 0; i < 7; i++) { M.cache['cel-' + vit] = null; ultima = post({ acao: 'confirmar', celular: vit, nascimento: '0' + (i + 1) + '/01/1990', resposta: 'nao', tempo: 5000, empresa: '' }); }
+  t('seg: errar a data várias vezes na confirmação não bloqueia', /Não encontramos/.test(ultima.msg) && !/Muitas tentativas/.test(ultima.msg), ultima);
+  const al = JSON.parse(M.props.ALERTAS);
+  t('seg: 6 erros de data viram UM alerta para a equipe', al.length === 1 && al[0].celular === vit && /6 tentativas/.test(al[0].motivo), al);
+  const pgA = ctx.corpoPainel_().corpo;
+  t('seg: painel mostra "Conferir com a pessoa" com WhatsApp', /Conferir com a pessoa \(1\)/.test(pgA) && pgA.includes('wa.me/55' + vit), '');
+  // Nova inscrição que troca a data de nascimento de quem já estava inscrito.
+  M.cache = {}; M.props.ALERTAS = '[]';
+  post(base); M.cache = {}; M.props.ALERTAS = '[]';
+  const ri = post(Object.assign({}, base, { nascimento: '20/05/1991' }));
+  const al2 = JSON.parse(M.props.ALERTAS);
+  t('seg: inscrição que troca a data de nascimento gera alerta (sem bloquear)', ri.ok && al2.length === 1 && /trocou a data/.test(al2[0].motivo), [ri, al2]);
+  t('seg: painel mostra o nome de quem teve a data trocada', ctx.corpoPainel_().corpo.includes('Mariana Alves Ribeiro'), '');
+  t('seg: o Log não guarda a data antiga', !aba('Log').rows.some(l => /1994|antes/.test(String(l[2]))), aba('Log').rows.slice(-3));
   M.cache = {};
-  for (let i = 0; i < 12; i++) { M.cache['busca-' + vit2] = null; post({ acao: 'buscar', celular: vit2, nascimento: '01/02/19' + (60 + i), tempo: 5000, empresa: '' }); }
-  M.cache['busca-' + vit2] = null;
-  const longo = post({ acao: 'buscar', celular: vit2, nascimento: '01/02/1999', tempo: 5000, empresa: '' });
-  t('seg: limite de 12 erros em 6 horas por celular', /Muitas tentativas/.test(longo.msg), longo);
+  post(Object.assign({}, base, { nascimento: '14/03/1994' })); // devolve a data original
+  M.props.ALERTAS = '[]';
   M.cache = {};
 }
 console.log(`\n${ok} ok, ${falhas} falhas`);
